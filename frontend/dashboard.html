@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ArIA – Dashboard | Qualidade do Ar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <!-- Chart.js para gráficos -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="css/global.css"/>
+
+  <style>
+    /* ── Estilos específicos do Dashboard ── */
+    body { background: #F0F7F9; }
+
+    /* Grade de métricas principais */
+    .grade-metricas {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .card-metrica {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(13,79,124,0.08);
+      border: 1px solid rgba(21,118,168,0.10);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .card-metrica:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 32px rgba(13,79,124,0.14);
+    }
+
+    /* Linha colorida no topo de cada card */
+    .card-metrica::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+
+    .card-metrica.co2::before   { background: linear-gradient(90deg, #3DD68C, #2AAF7A); }
+    .card-metrica.pm25::before  { background: linear-gradient(90deg, #1E9EBD, #1576A8); }
+    .card-metrica.temp::before  { background: linear-gradient(90deg, #F5B942, #E8941A); }
+    .card-metrica.umid::before  { background: linear-gradient(90deg, #8B5CF6, #6D28D9); }
+    .card-metrica.co::before    { background: linear-gradient(90deg, #E85D4A, #C0311E); }
+    .card-metrica.pm10::before  { background: linear-gradient(90deg, #0D4F7C, #0A2E4A); }
+    .card-metrica.iqa::before   { background: var(--grad-logo); }
+
+    .metrica-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .metrica-icone-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .metrica-icone-box.verde  { background: linear-gradient(135deg, rgba(61,214,140,0.15), rgba(42,175,122,0.15)); }
+    .metrica-icone-box.azul   { background: linear-gradient(135deg, rgba(30,158,189,0.15), rgba(21,118,168,0.15)); }
+    .metrica-icone-box.am     { background: linear-gradient(135deg, rgba(245,185,66,0.15), rgba(232,148,26,0.15)); }
+    .metrica-icone-box.roxo   { background: linear-gradient(135deg, rgba(139,92,246,0.15), rgba(109,40,217,0.15)); }
+    .metrica-icone-box.verm   { background: linear-gradient(135deg, rgba(232,93,74,0.15), rgba(192,49,30,0.15)); }
+    .metrica-icone-box.escuro { background: linear-gradient(135deg, rgba(13,79,124,0.15), rgba(10,46,74,0.15)); }
+
+    .metrica-valor {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: #0A2E4A;
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+
+    .metrica-unidade {
+      font-size: 0.78rem;
+      color: #8AAAB8;
+      font-weight: 400;
+    }
+
+    .metrica-label {
+      font-size: 0.75rem;
+      color: #8AAAB8;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      font-weight: 500;
+    }
+
+    .metrica-tendencia {
+      font-size: 0.72rem;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tendencia-alta  { color: #E85D4A; }
+    .tendencia-baixa { color: #3DD68C; }
+    .tendencia-estab { color: #8AAAB8; }
+
+    /* Grade de gráficos */
+    .grade-graficos {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    /* Card IQA (Índice de Qualidade do Ar) */
+    .card-iqa {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(13,79,124,0.08);
+      border: 1px solid rgba(21,118,168,0.10);
+    }
+
+    .iqa-gauge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 0;
+    }
+
+    .iqa-valor-grande {
+      font-family: 'Outfit', sans-serif;
+      font-size: 3.5rem;
+      font-weight: 800;
+      background: var(--grad-logo-h);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+
+    .iqa-escala {
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #3DD68C 0%, #F5B942 50%, #E85D4A 75%, #8B2FC9 100%);
+      margin: 16px 0 8px;
+      position: relative;
+    }
+
+    .iqa-ponteiro {
+      position: absolute;
+      top: -4px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: white;
+      border: 3px solid #0A2E4A;
+      transform: translateX(-50%);
+      transition: left 1s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Alerta da IA */
+    .alerta-ia {
+      background: linear-gradient(135deg, rgba(61,214,140,0.08), rgba(21,118,168,0.08));
+      border: 1px solid rgba(61,214,140,0.25);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+
+    .alerta-ia-icone {
+      width: 40px;
+      height: 40px;
+      background: var(--grad-logo);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .alerta-ia-icone img,
+    .btn-consultar-ia img {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+    }
+
+    .alerta-ia-titulo {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--azul-escuro);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .alerta-ia-texto {
+      font-size: 0.83rem;
+      color: #4A6B7C;
+      line-height: 1.5;
+    }
+
+    /* Grade inferior: tabela de sensores + alertas */
+    .grade-inferior {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 20px;
+    }
+
+    /* Linha de status do sensor */
+    .sensor-linha {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(21,118,168,0.06);
+    }
+
+    .sensor-linha:last-child { border-bottom: none; }
+
+    .sensor-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sensor-ponto {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .sensor-nome { font-size: 0.87rem; font-weight: 500; color: #0A2E4A; }
+    .sensor-local { font-size: 0.75rem; color: #8AAAB8; }
+
+    .sensor-valor {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #0A2E4A;
+      text-align: right;
+    }
+
+    /* Lista de alertas */
+    .alerta-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(21,118,168,0.06);
+      font-size: 0.83rem;
+    }
+
+    .alerta-item:last-child { border-bottom: none; }
+
+    .alerta-bolinha {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 5px;
+    }
+
+    .alerta-conteudo .alerta-msg { color: #0A2E4A; font-weight: 500; margin-bottom: 2px; }
+    .alerta-conteudo .alerta-hora { color: #8AAAB8; font-size: 0.75rem; }
+
+    /* Botão de atualizar IA */
+    .btn-consultar-ia {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      background: var(--grad-logo);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.25s;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .btn-consultar-ia:hover { transform: translateY(-1px); opacity: 0.92; }
+
+    /* Responsivo */
+    @media (max-width: 1200px) {
+      .grade-metricas { grid-template-columns: repeat(2, 1fr); }
+      .grade-graficos { grid-template-columns: 1fr; }
+      .grade-inferior { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      .grade-metricas { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 480px) {
+      .grade-metricas { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- O layout (sidebar + topbar + rodapé) é injetado pelo layout.js -->
+  <div id="conteudo-pagina">
+
+    <!-- ══ CONTEÚDO DA PÁGINA ══ -->
+    <div class="pagina-conteudo">
+
+      <!-- Cabeçalho da página -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
+        <div>
+          <h1 class="pagina-titulo">Dashboard</h1>
+          <p class="pagina-descricao" id="dataHoraAtual">Carregando...</p>
+        </div>
+        <button class="btn-consultar-ia" onclick="abrirChatGemini()">
+          <img src="assets/icons/mycollection/png/045-ai-technology.png" alt="Gemini IA" />
+          Conversar com Gemini
+        </button>
+      </div>
+
+      <!-- ── ALERTA DA IA ── -->
+      <div class="alerta-ia" id="alertaIA">
+        <div class="alerta-ia-icone">
+          <img src="assets/icons/mycollection/png/045-ai-technology.png" alt="Gemini IA" />
+        </div>
+        <div>
+          <div class="alerta-ia-titulo">
+            Análise Inteligente – Gemini Flash
+            <span style="font-size:0.70rem;color:#8AAAB8;font-weight:400;">atualizado há 5 min</span>
+          </div>
+          <div class="alerta-ia-texto" id="textoIA">
+            Carregando análise da IA... Aguarde.
+          </div>
+        </div>
+      </div>
+
+      <!-- ── GRADE DE MÉTRICAS ── -->
+      <div class="grade-metricas">
+
+        <!-- CO₂ -->
+        <div class="card-metrica co2 animar animar-1">
+          <div class="metrica-topo">
+            <div class="metrica-label">Dióxido de Carbono</div>
+            <div class="metrica-icone-box verde">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2AAF7A" stroke-width="1.8">
+                <path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/>
+              </svg>
+            </div>
+          </div>
+          <div class="metrica-valor" id="valorCO2">410</div>
+          <div class="metrica-unidade">ppm</div>
+          <div class="metrica-tendencia tendencia-estab" id="tendCO2">→ Estável</div>
+        </div>
+
+        <!-- PM2.5 -->
+        <div class="card-metrica pm25 animar animar-2">
+          <div class="metrica-topo">
+            <div class="metrica-label">PM2.5</div>
+            <div class="metrica-icone-box azul">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1576A8" stroke-width="1.8">
+                <circle cx="12" cy="12" r="3"/><circle cx="6" cy="8" r="2"/><circle cx="18" cy="8" r="2"/>
+                <circle cx="6" cy="16" r="2"/><circle cx="18" cy="16" r="2"/>
+              </svg>
+            </div>
+          </div>
+          <div class="metrica-valor" id="valorPM25">35</div>
+          <div class="metrica-unidade">μg/m³</div>
+          <div class="metrica-tendencia tendencia-alta" id="tendPM25">↑ Aumentando</div>
+        </div>
+
+        <!-- Temperatura -->
+        <div class="card-metrica temp animar animar-3">
+          <div class="metrica-topo">
+            <div class="metrica-label">Temperatura</div>
+            <div class="metrica-icone-box am">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8941A" stroke-width="1.8">
+                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+              </svg>
+            </div>
+          </div>
+          <div class="metrica-valor" id="valorTemp">28</div>
+          <div class="metrica-unidade">°C</div>
+          <div class="metrica-tendencia tendencia-alta" id="tendTemp">↑ Acima da média</div>
+        </div>
+
+        <!-- Umidade -->
+        <div class="card-metrica umid animar animar-4">
+          <div class="metrica-topo">
+            <div class="metrica-label">Umidade Relativa</div>
+            <div class="metrica-icone-box roxo">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6D28D9" stroke-width="1.8">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+              </svg>
+            </div>
+          </div>
+          <div class="metrica-valor" id="valorUmid">72</div>
+          <div class="metrica-unidade">%</div>
+          <div class="metrica-tendencia tendencia-baixa" id="tendUmid">↓ Caindo</div>
+        </div>
+
+        <!-- CO (Monóxido) -->
+        <div class="card-metrica co animar animar-1">
+          <div class="metrica-topo">
+            <div class="metrica-label">Monóxido de Carbono</div>
+            <div class="metrica-icone-box verm">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C0311E" stroke-width="1.8">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </div>
+          </div>
+          <div class="metrica-valor" id="valorCO">0.8</div>
+          <div class="metrica-unidade">mg/m³</div>
+          <div class="metrica-tendencia tendencia-estab" id="tendCO">→ Normal</div>
+        </div>
+
+        <!-- PM10 -->
+        <div class="card-metrica pm10 animar animar-2">
+          <div class="metrica-topo">
+            <div class="metrica-label">PM10</div>
+            <div class="metrica-icone-box escuro">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0D4F7C" stroke-width="1.8">
+                <circle cx="12" cy="12" r="5"/><circle cx="5" cy="8" r="2"/><circle cx="19" cy="8" r="2"/>
+                <circle cx="5" cy="16" r="2"/><circle cx="19" cy="16" r="2"/>
+              </svg>
+            </div>
+          </div>
+          <div class="metrica-valor" id="valorPM10">52</div>
+          <div class="metrica-unidade">μg/m³</div>
+          <div class="metrica-tendencia tendencia-baixa" id="tendPM10">↓ Melhorando</div>
+        </div>
+
+        <!-- IQA -->
+        <div class="card-metrica iqa animar animar-3" style="grid-column: span 2;">
+          <div class="metrica-topo">
+            <div class="metrica-label">Índice de Qualidade do Ar (IQA)</div>
+            <div id="badgeQualidade" class="badge-qualidade moderada">
+              <span class="badge-ponto"></span>
+              Moderada
+            </div>
+          </div>
+          <div class="iqa-gauge">
+            <div class="iqa-valor-grande" id="valorIQA">68</div>
+            <div style="font-size:0.78rem;color:#8AAAB8;margin:4px 0 12px;">Índice Geral</div>
+            <div class="iqa-escala">
+              <div class="iqa-ponteiro" id="iqaPonteiro" style="left:34%"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;width:100%;font-size:0.68rem;color:#8AAAB8;">
+              <span>0</span><span>50</span><span>100</span><span>150</span><span>200+</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ── GRÁFICOS ── -->
+      <div class="grade-graficos">
+
+        <!-- Gráfico de linha – histórico do dia -->
+        <div class="card" style="padding:24px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+            <div>
+              <div class="card-titulo">Histórico do Dia</div>
+              <div class="card-subtitulo">Variação de PM2.5 e CO₂ nas últimas 24h</div>
+            </div>
+            <select class="form-select" id="seletorGrafico" onchange="atualizarGrafico()"
+                    style="width:auto;padding:7px 12px;font-size:0.82rem;">
+              <option value="pm25">PM2.5</option>
+              <option value="co2">CO₂</option>
+              <option value="temp">Temperatura</option>
+              <option value="co">CO</option>
+            </select>
+          </div>
+          <canvas id="graficoHistorico" height="100"></canvas>
+        </div>
+
+        <!-- Card IQA gauge + histórico semana -->
+        <div class="card" style="padding:24px;">
+          <div class="card-titulo" style="margin-bottom:4px;">Esta Semana</div>
+          <div class="card-subtitulo">Média diária do IQA</div>
+          <canvas id="graficoSemana" height="220"></canvas>
+        </div>
+
+      </div>
+
+      <!-- ── SENSORES E ALERTAS ── -->
+      <div class="grade-inferior">
+
+        <!-- Lista de sensores -->
+        <div class="card" style="padding:24px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+            <div>
+              <div class="card-titulo">Sensores Ativos</div>
+              <div class="card-subtitulo">Leituras em tempo real por localização</div>
+            </div>
+            <div class="indicador-live">
+              <div class="ponto-live"></div>
+              Ao vivo
+            </div>
+          </div>
+
+          <div id="listaSensores">
+            <!-- Preenchido pelo JS -->
+          </div>
+
+          <a href="mapa.html" style="display:inline-flex;align-items:center;gap:6px;margin-top:14px;
+             font-size:0.83rem;color:var(--azul-claro);text-decoration:none;font-weight:500;">
+            Ver no mapa completo →
+          </a>
+        </div>
+
+        <!-- Alertas recentes -->
+        <div class="card" style="padding:24px;">
+          <div class="card-titulo" style="margin-bottom:4px;">Alertas Recentes</div>
+          <div class="card-subtitulo" style="margin-bottom:16px;">Notificações do sistema</div>
+
+          <div id="listaAlertas">
+            <!-- Preenchido pelo JS -->
+          </div>
+        </div>
+
+      </div>
+
+    </div><!-- /pagina-conteudo -->
+  </div><!-- /conteudo-pagina -->
+
+  <!-- Scripts -->
+  <link rel="stylesheet" href="css/global.css" />
+  <script src="js/layout.js"></script>
+
+  <script>
+    /* ============================================================
+       Script do Dashboard – ArIA
+       Equipe: Camila, Juliana, Maria, Sam, Simeon
+       ============================================================ */
+
+    // Dados simulados dos sensores (serão substituídos pela API real)
+    const SENSORES_DEMO = [
+      { id: 1, nome: 'Polo Industrial',    local: 'Polo Petroquímico', pm25: 38, co2: 425, iqa: 76,  status: 'moderada' },
+      { id: 2, nome: 'Centro de Camaçari', local: 'Centro da Cidade',  pm25: 32, co2: 415, iqa: 65,  status: 'moderada' },
+      { id: 3, nome: 'Jardim Limoeiro',    local: 'Área Residencial',  pm25: 28, co2: 405, iqa: 55,  status: 'moderada' },
+      { id: 4, nome: 'Praia de Arembepe',  local: 'Área Verde/Litoral',pm25: 18, co2: 390, iqa: 35,  status: 'boa'      },
+      { id: 5, nome: 'Rodovia BA-093',     local: 'Via de Acesso',     pm25: 45, co2: 440, iqa: 92,  status: 'moderada' }
+    ];
+
+    const ALERTAS_DEMO = [
+      { cor: '#E85D4A', msg: 'PM2.5 acima de 35 μg/m³ no Polo Industrial', hora: '14:32' },
+      { cor: '#F5B942', msg: 'CO₂ moderado detectado no Centro (415 ppm)',  hora: '13:15' },
+      { cor: '#3DD68C', msg: 'Qualidade melhorou em Arembepe (IQA: 35)',    hora: '12:00' },
+      { cor: '#1576A8', msg: 'Sensor 5 reconectado – BA-093',               hora: '10:47' }
+    ];
+
+    // Dados de leitura ao longo do dia (simulados)
+    const HORAS = ['00h','02h','04h','06h','08h','10h','12h','14h','16h','18h','20h','22h'];
+    const DADOS_DIA = {
+      pm25: [22,20,19,18,25,32,38,35,40,36,30,28],
+      co2:  [395,390,388,385,405,420,435,430,440,425,415,410],
+      temp: [24,23,22,22,24,26,28,30,31,29,27,26],
+      co:   [0.5,0.4,0.4,0.4,0.7,0.9,1.0,0.8,0.9,0.8,0.7,0.6]
+    };
+
+    const DIAS_SEMANA = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+    const IQA_SEMANA  = [55, 62, 70, 58, 68, 45, 52];
+
+    let graficoHistorico = null;
+    let graficoSemana    = null;
+
+    // ── Atualiza data/hora no cabeçalho ──
+    function atualizarDataHora() {
+      const agora = new Date();
+      const fmt   = agora.toLocaleString('pt-BR', {
+        weekday: 'long', day: '2-digit', month: 'long',
+        year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+      document.getElementById('dataHoraAtual').textContent =
+        fmt.charAt(0).toUpperCase() + fmt.slice(1);
+    }
+
+    // ── Renderiza lista de sensores ──
+    function renderizarSensores() {
+      const container = document.getElementById('listaSensores');
+      container.innerHTML = SENSORES_DEMO.map(s => `
+        <div class="sensor-linha">
+          <div class="sensor-info">
+            <div class="sensor-ponto" style="background:${
+              s.status === 'boa' ? '#3DD68C' :
+              s.status === 'ruim' ? '#E85D4A' : '#F5B942'
+            }"></div>
+            <div>
+              <div class="sensor-nome">${s.nome}</div>
+              <div class="sensor-local">${s.local}</div>
+            </div>
+          </div>
+          <div class="sensor-valor">
+            <div>PM2.5: ${s.pm25} <span style="font-size:0.70rem;color:#8AAAB8;">μg/m³</span></div>
+            <div style="font-size:0.75rem;color:#8AAAB8;">IQA: ${s.iqa}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ── Renderiza lista de alertas ──
+    function renderizarAlertas() {
+      const container = document.getElementById('listaAlertas');
+      container.innerHTML = ALERTAS_DEMO.map(a => `
+        <div class="alerta-item">
+          <div class="alerta-bolinha" style="background:${a.cor}"></div>
+          <div class="alerta-conteudo">
+            <div class="alerta-msg">${a.msg}</div>
+            <div class="alerta-hora">Hoje às ${a.hora}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ── Inicializa gráfico de histórico (linha) ──
+    function inicializarGraficoHistorico() {
+      const ctx = document.getElementById('graficoHistorico').getContext('2d');
+
+      // Gradiente de preenchimento
+      const grad = ctx.createLinearGradient(0, 0, 0, 300);
+      grad.addColorStop(0, 'rgba(61,214,140,0.25)');
+      grad.addColorStop(1, 'rgba(21,118,168,0.02)');
+
+      graficoHistorico = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: HORAS,
+          datasets: [{
+            label: 'PM2.5 (μg/m³)',
+            data: DADOS_DIA.pm25,
+            borderColor: '#1576A8',
+            backgroundColor: grad,
+            borderWidth: 2.5,
+            tension: 0.4,
+            fill: true,
+            pointBackgroundColor: '#1576A8',
+            pointRadius: 4,
+            pointHoverRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0A2E4A',
+              titleColor: '#8AAAB8',
+              bodyColor: 'white',
+              padding: 10,
+              cornerRadius: 8
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(21,118,168,0.05)' },
+              ticks: { color: '#8AAAB8', font: { size: 11 } }
+            },
+            y: {
+              grid: { color: 'rgba(21,118,168,0.05)' },
+              ticks: { color: '#8AAAB8', font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // ── Atualiza gráfico conforme seletor ──
+    function atualizarGrafico() {
+      const tipo = document.getElementById('seletorGrafico').value;
+      const labels_map = {
+        pm25: 'PM2.5 (μg/m³)',
+        co2:  'CO₂ (ppm)',
+        temp: 'Temperatura (°C)',
+        co:   'CO (mg/m³)'
+      };
+      const cores = {
+        pm25: '#1576A8',
+        co2:  '#3DD68C',
+        temp: '#F5B942',
+        co:   '#E85D4A'
+      };
+
+      graficoHistorico.data.datasets[0].data        = DADOS_DIA[tipo];
+      graficoHistorico.data.datasets[0].label       = labels_map[tipo];
+      graficoHistorico.data.datasets[0].borderColor = cores[tipo];
+      graficoHistorico.data.datasets[0].pointBackgroundColor = cores[tipo];
+      graficoHistorico.update();
+    }
+
+    // ── Inicializa gráfico de barras da semana ──
+    function inicializarGraficoSemana() {
+      const ctx = document.getElementById('graficoSemana').getContext('2d');
+
+      graficoSemana = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: DIAS_SEMANA,
+          datasets: [{
+            label: 'IQA Médio',
+            data: IQA_SEMANA,
+            backgroundColor: IQA_SEMANA.map(v =>
+              v <= 50  ? 'rgba(61,214,140,0.7)' :
+              v <= 100 ? 'rgba(245,185,66,0.7)' :
+                         'rgba(232,93,74,0.7)'
+            ),
+            borderRadius: 8,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0A2E4A',
+              bodyColor: 'white',
+              padding: 10,
+              cornerRadius: 8
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#8AAAB8', font: { size: 11 } } },
+            y: {
+              min: 0, max: 150,
+              grid: { color: 'rgba(21,118,168,0.05)' },
+              ticks: { color: '#8AAAB8', font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // ── Atualiza métricas com animação ──
+    function animarValor(elementoId, valorFinal, decimais = 0) {
+      const el = document.getElementById(elementoId);
+      if (!el) return;
+      const valorInicial = 0;
+      const duracao      = 1200;
+      const inicio       = performance.now();
+
+      function passo(agora) {
+        const progresso = Math.min((agora - inicio) / duracao, 1);
+        const easing    = 1 - Math.pow(1 - progresso, 3); // ease-out cúbico
+        const valor     = valorInicial + (valorFinal - valorInicial) * easing;
+        el.textContent  = decimais > 0 ? valor.toFixed(decimais) : Math.round(valor);
+        if (progresso < 1) requestAnimationFrame(passo);
+      }
+
+      requestAnimationFrame(passo);
+    }
+
+    // ── Abre o chat Gemini levando os parâmetros atuais do dashboard ──
+    function abrirChatGemini() {
+      sessionStorage.setItem(
+        'aria_parametros_ambientais',
+        JSON.stringify(montarParametrosAmbientaisDashboard())
+      );
+      window.location.href = 'ia.html?origem=dashboard';
+    }
+
+    function montarParametrosAmbientaisDashboard() {
+      const obterNumero = (id) => {
+        const valor = document.getElementById(id)?.textContent || '';
+        const numero = parseFloat(valor.replace(',', '.'));
+        return Number.isNaN(numero) ? null : numero;
+      };
+
+      const iqa = obterNumero('valorIQA');
+
+      return {
+        origem: 'Dashboard ArIA - médias atuais exibidas ao usuário',
+        local: 'Camaçari/BA',
+        dataHora: new Date().toLocaleString('pt-BR'),
+        qualidadeAr: {
+          co2: { valor: obterNumero('valorCO2'), unidade: 'ppm' },
+          pm25: { valor: obterNumero('valorPM25'), unidade: 'μg/m³' },
+          pm10: { valor: obterNumero('valorPM10'), unidade: 'μg/m³' },
+          co: { valor: obterNumero('valorCO'), unidade: 'mg/m³' },
+          iqa: { valor: iqa, unidade: 'índice' },
+          classificacaoIQA: iqa === null ? 'indisponível' : labelQualidade(iqa)
+        },
+        tempo: {
+          temperatura: { valor: obterNumero('valorTemp'), unidade: '°C' },
+          umidade: { valor: obterNumero('valorUmid'), unidade: '%' },
+          observacao: 'Dados locais de temperatura e umidade coletados pelos sensores ArIA.'
+        },
+        solo: {
+          disponivel: false,
+          observacao: 'Não há medições de solo cadastradas nesta versão do sistema.'
+        },
+        agua: {
+          disponivel: false,
+          observacao: 'Não há medições de qualidade da água cadastradas nesta versão do sistema.',
+          agentesAtencao: 'Em água contaminada, os agentes de atenção podem incluir coliformes, bactérias, vírus, protozoários, parasitas, metais pesados e resíduos químicos, mas o ArIA não mede esses agentes diretamente nesta versão.'
+        },
+        drenagem: {
+          disponivel: false,
+          observacao: 'Não há sensores de chuva, nível de água, inundação ou escoamento cadastrados nesta versão do sistema.'
+        },
+        escopoPermitido: [
+          'qualidade do ar',
+          'poluentes',
+          'sensores e medições',
+          'temperatura e umidade',
+          'clima local',
+          'solo quando houver dados',
+          'água contaminada e agentes de risco quando houver dados',
+          'inundação, drenagem e escoamento quando houver dados',
+          'riscos à saúde ambiental',
+          'doenças e sintomas relacionados à exposição ambiental',
+          'recomendações de proteção'
+        ]
+      };
+    }
+
+    // ── Consulta IA (Gemini Flash) para análise ambiental ──
+    async function consultarIA() {
+      const textoIA = document.getElementById('textoIA');
+      textoIA.textContent = 'Analisando dados ambientais com IA...';
+
+      // Monta contexto dos dados atuais para enviar à API
+      const dadosAtuais = {
+        pm25: document.getElementById('valorPM25').textContent,
+        co2:  document.getElementById('valorCO2').textContent,
+        temp: document.getElementById('valorTemp').textContent,
+        umid: document.getElementById('valorUmid').textContent,
+        co:   document.getElementById('valorCO').textContent,
+        iqa:  document.getElementById('valorIQA').textContent
+      };
+
+      try {
+        // Backend expõe GET /api/ia/analise (não POST). POST devolvia 404 HTML e quebrava resp.json().
+        const token = sessionStorage.getItem('aria_token') || localStorage.getItem('aria_token');
+        const resp = await fetch('/api/ia/analise', {
+          method: 'GET',
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
+
+        const ct = (resp.headers.get('content-type') || '');
+        if (!resp.ok || !ct.includes('application/json')) {
+          throw new Error('IA indisponível ou sem sessão');
+        }
+
+        const resultado = await resp.json();
+        textoIA.textContent = resultado.analise ||
+          'Qualidade do ar moderada. Recomenda-se evitar atividades físicas intensas ao ar livre em áreas próximas ao polo industrial.';
+
+      } catch (erro) {
+        // Modo demo: exibe análise local simulada
+        textoIA.textContent =
+          `📊 IQA atual: ${dadosAtuais.iqa} (Moderado). ` +
+          `PM2.5 de ${dadosAtuais.pm25} μg/m³ está próximo ao limite seguro (35 μg/m³). ` +
+          `Recomendação: grupos sensíveis (crianças, idosos, asmáticos) devem evitar atividades ` +
+          `externas prolongadas nas áreas industriais. Tendência de melhora prevista para as próximas horas.`;
+      }
+    }
+
+    // ── Média de um campo numérico em lista de leituras ──
+    function mediaSensores(rows, campo) {
+      const vals = rows
+        .map((r) => parseFloat(r[campo]))
+        .filter((v) => !Number.isNaN(v));
+      if (!vals.length) return undefined;
+      return vals.reduce((a, b) => a + b, 0) / vals.length;
+    }
+
+    // ── Busca dados reais da API (GET /atual é público — visitantes sem JWT) ──
+    async function carregarDadosAPI() {
+      try {
+        const resp = await fetch('/api/medicoes/atual');
+        if (!resp.ok) throw new Error('API indisponível');
+
+        const dados = await resp.json();
+        const rows = dados.sensores || [];
+
+        if (!rows.length) throw new Error('Sem leituras');
+
+        const pm25 = mediaSensores(rows, 'pm25');
+        const co2 = mediaSensores(rows, 'co2');
+        const temp = mediaSensores(rows, 'temperatura');
+        const umid = mediaSensores(rows, 'umidade');
+        const co = mediaSensores(rows, 'co');
+        const pm10 = mediaSensores(rows, 'pm10');
+        const iqa = typeof dados.iqa_cidade === 'number' ? dados.iqa_cidade : Math.round(mediaSensores(rows, 'iqa') || 0);
+
+        if (pm25 !== undefined) animarValor('valorPM25', pm25, 0);
+        if (co2 !== undefined) animarValor('valorCO2', co2, 0);
+        if (temp !== undefined) animarValor('valorTemp', temp, 0);
+        if (umid !== undefined) animarValor('valorUmid', umid, 0);
+        if (co !== undefined) animarValor('valorCO', co, 1);
+        if (pm10 !== undefined) animarValor('valorPM10', pm10, 0);
+        animarValor('valorIQA', iqa, 0);
+        atualizarPonteiroIQA(iqa);
+
+      } catch {
+        // Modo demo: anima com valores estáticos
+        animarValor('valorPM25', 35,  0);
+        animarValor('valorCO2',  410, 0);
+        animarValor('valorTemp', 28,  0);
+        animarValor('valorUmid', 72,  0);
+        animarValor('valorCO',   0.8, 1);
+        animarValor('valorPM10', 52,  0);
+        animarValor('valorIQA',  68,  0);
+        atualizarPonteiroIQA(68);
+      }
+    }
+
+    // ── Move ponteiro do IQA na escala ──
+    function atualizarPonteiroIQA(iqa) {
+      const ponteiro = document.getElementById('iqaPonteiro');
+      const pct      = Math.min((iqa / 200) * 100, 100);
+      ponteiro.style.left = `${pct}%`;
+
+      // Atualiza badge
+      const badge  = document.getElementById('badgeQualidade');
+      const classe = iqa <= 50 ? 'boa' : iqa <= 100 ? 'moderada' : iqa <= 150 ? 'ruim' : 'muito-ruim';
+      const label  = iqa <= 50 ? 'Boa' : iqa <= 100 ? 'Moderada' : iqa <= 150 ? 'Ruim' : 'Muito Ruim';
+      badge.className = `badge-qualidade ${classe}`;
+      badge.innerHTML = `<span class="badge-ponto"></span>${label}`;
+    }
+
+    // ── Inicializa tudo ao carregar a página ──
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Inicializa layout (sidebar + topbar + rodapé)
+      inicializarLayout('Dashboard – Qualidade do Ar', 'dashboard.html');
+
+      // Data/hora
+      atualizarDataHora();
+      setInterval(atualizarDataHora, 60000);
+
+      // Renderiza listas
+      renderizarSensores();
+      renderizarAlertas();
+
+      // Inicializa gráficos
+      inicializarGraficoHistorico();
+      inicializarGraficoSemana();
+
+      // Carrega dados (real ou demo)
+      await carregarDadosAPI();
+
+      // Consulta IA na inicialização
+      await consultarIA();
+
+      // Atualiza dados a cada 30 segundos
+      setInterval(carregarDadosAPI, 30000);
+    });
+  </script>
+
+</body>
+</html>

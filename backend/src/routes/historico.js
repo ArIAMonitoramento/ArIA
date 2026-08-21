@@ -1,0 +1,142 @@
+// ============================================================
+// ArIA – Rota: Histórico Externo
+// Dados de entidades parceiras (não identificadas na interface)
+// Acesso restrito a gestores e administradores
+// ============================================================
+const express    = require('express');
+const router     = express.Router();
+const { autenticar }      = require('../middleware/auth');
+const { soGestor }         = require('../middleware/perfil');
+const { pool }   = require('../config/database');
+
+/**
+ * GET /api/historico
+ * Lista medições históricas com filtros avançados
+ * Somente gestor e admin podem acessar dados das fontes externas
+ */
+router.get('/', autenticar, async (req, res) => {
+  try {
+    const {
+      sensor_id,
+      poluente   = 'pm25',
+      periodo    = '30d',
+      data_inicio,
+      data_fim,
+      pagina     = 1,
+      limite     = 500
+    } = req.query;
+
+    const offset = (parseInt(pagina) - 1) * parseInt(limite);
+
+    // Calcula intervalo baseado no período selecionado
+    const intervalos = { '7d': 7, '30d': 30, '90d': 90, '180d': 180, '365d': 365 };
+    const dias = intervalos[periodo] || 30;
+
+    const colunasValidas = ['co2','pm25','pm10','co','temperatura','umidade','iqa'];
+    if (!colunasValidas.includes(poluente)) {
+      return res.status(400).json({ erro: 'Poluente inválido.' });
+    }
+
+    let query = `
+      SELECT
+        DATE(created_at) AS data,
+        ROUND(AVG(${poluente}), 2) AS media,
+        ROUND(MIN(${poluente}), 2) AS minimo,
+        ROUND(MAX(${poluente}), 2) AS maximo,
+        COUNT(*) AS leituras
+      FROM medicoes
+      WHERE created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
+    `;
+    const params = [dias];
+
+    if (sensor_id) { query += ' AND sensor_id = ?'; params.push(sensor_id); }
+    if (data_inicio) { query += ' AND created_at >= ?'; params.push(data_inicio); }
+    if (data_fim)    { query += ' AND created_at <= ?'; params.push(data_fim + ' 23:59:59'); }
+
+    query += ' GROUP BY DATE(created_at) ORDER BY data ASC';
+
+    const [rows] = await pool.execute(query, params);
+    res.json({ dados: rows, poluente, periodo });
+
+  } catch (err) {
+    console.error('Erro no histórico:', err);
+    res.status(500).json({ erro: 'Erro ao buscar histórico.' });
+  }
+});
+
+/**
+ * GET /api/historico/externo
+ * Retorna dados históricos de fontes externas (sem identificar a fonte)
+ * RESTRITO: somente gestores e admins
+ *
+ * Os dados são armazenados com fonte_id (1, 2, 3) sem nomear as entidades.
+ * No frontend são chamados de "Referência histórica", "Fonte A", etc.
+ */
+router.get('/externo', autenticar, soGestor, async (req, res) => {
+  try {
+    const { fonte_id, poluente = 'pm25', data_inicio, data_fim } = req.query;
+
+    const colunasValidas = ['co2','pm25','pm10','co','iqa'];
+    if (!colunasValidas.includes(poluente)) {
+      return res.status(400).json({ erro: 'Poluente inválido.' });
+    }
+
+    let query = `
+      SELECT
+        DATE(data_referencia) AS data,
+        ROUND(AVG(${poluente}), 2) AS media
+      FROM historico_externo
+      WHERE 1=1
+    `;
+    const params = [];
+
+    if (fonte_id) { query += ' AND fonte_id = ?'; params.push(fonte_id); }
+    if (data_inicio) { query += ' AND data_referencia >= ?'; params.push(data_inicio); }
+    if (data_fim)    { query += ' AND data_referencia <= ?'; params.push(data_fim); }
+
+    query += ' GROUP BY DATE(data_referencia) ORDER BY data ASC';
+
+    const [rows] = await pool.execute(query, params);
+    res.json({ dados: rows, poluente });
+
+  } catch (err) {
+    console.error('Erro no histórico externo:', err);
+    res.status(500).json({ erro: 'Erro ao buscar dados históricos externos.' });
+  }
+});
+
+/**
+ * GET /api/historico/distribuicao
+ * Distribuição de qualidade do ar por período (para gráfico de rosca)
+ */
+router.get('/distribuicao', autenticar, async (req, res) => {
+  try {
+    const { sensor_id, dias = 30 } = req.query;
+
+    let query = `
+      SELECT
+        CASE
+          WHEN iqa <= 40  THEN 'boa'
+          WHEN iqa <= 80  THEN 'moderada'
+          WHEN iqa <= 120 THEN 'ruim'
+          WHEN iqa <= 200 THEN 'muito_ruim'
+          ELSE 'pessima'
+        END AS classificacao,
+        COUNT(*) AS total,
+        ROUND(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER(), 1) AS percentual
+      FROM medicoes
+      WHERE created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
+    `;
+    const params = [parseInt(dias)];
+
+    if (sensor_id) { query += ' AND sensor_id = ?'; params.push(sensor_id); }
+    query += ' GROUP BY classificacao ORDER BY total DESC';
+
+    const [rows] = await pool.execute(query, params);
+    res.json({ distribuicao: rows });
+  } catch (err) {
+    res.status(500).json({ erro: 'Erro ao buscar distribuição.' });
+  }
+});
+
+module.exports = router;

@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ArIA – Criar Conta</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --verde-limao:  #3DD68C;
+      --verde-medio:  #2AAF7A;
+      --azul-claro:   #1E9EBD;
+      --azul-medio:   #1576A8;
+      --azul-escuro:  #0D4F7C;
+      --azul-marinho: #0A2E4A;
+      --grad-logo: linear-gradient(135deg, #3DD68C 0%, #1A8C75 35%, #1576A8 65%, #0D4F7C 100%);
+      --borda: rgba(21,118,168,0.18);
+      --transicao: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #F0F7F9 0%, #E0EFF6 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .cadastro-container {
+      width: 100%;
+      max-width: 560px;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 8px 48px rgba(13,79,124,0.12);
+      overflow: hidden;
+      animation: entrar 0.5s ease;
+    }
+
+    @keyframes entrar {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cabeçalho com gradiente */
+    .cadastro-header {
+      background: var(--grad-logo);
+      padding: 32px 40px 28px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .cadastro-header-logo {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 12px rgba(0,0,0,0.2));
+      border-radius: 100%;
+    }
+
+    .cadastro-header-texto h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: white;
+      line-height: 1.1;
+    }
+
+    .cadastro-header-texto p {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.75);
+      margin-top: 3px;
+    }
+
+    /* Indicador de etapas */
+    .etapas {
+      display: flex;
+      background: #F8FBFC;
+      border-bottom: 1px solid var(--borda);
+    }
+
+    .etapa {
+      flex: 1;
+      padding: 14px;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #8AAAB8;
+      border-bottom: 2px solid transparent;
+      transition: var(--transicao);
+      cursor: default;
+    }
+
+    .etapa.ativa {
+      color: var(--azul-medio);
+      border-bottom-color: var(--azul-claro);
+      background: white;
+    }
+
+    .etapa.concluida {
+      color: var(--verde-medio);
+      border-bottom-color: var(--verde-limao);
+    }
+
+    /* Corpo do formulário */
+    .cadastro-corpo {
+      padding: 36px 40px;
+    }
+
+    /* Seleção de perfil */
+    .selecao-perfis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .perfil-card {
+      padding: 16px 10px;
+      border: 1.5px solid var(--borda);
+      border-radius: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transicao);
+    }
+
+    .perfil-card:hover {
+      border-color: var(--azul-claro);
+      background: rgba(30,158,189,0.04);
+    }
+
+    .perfil-card.selecionado {
+      border-color: var(--azul-medio);
+      background: linear-gradient(135deg, rgba(61,214,140,0.08), rgba(21,118,168,0.08));
+    }
+
+    .perfil-card .icone { font-size: 1.5rem; margin-bottom: 6px; display: block; }
+    .perfil-card .nome  { font-size: 0.78rem; font-weight: 600; color: var(--azul-escuro); display: block; }
+    .perfil-card .desc  { font-size: 0.68rem; color: #8AAAB8; margin-top: 2px; display: block; }
+
+    .form-grupo { margin-bottom: 16px; }
+
+    .form-label {
+      display: block;
+      font-size: 0.80rem;
+      font-weight: 500;
+      color: #4A6B7C;
+      margin-bottom: 6px;
+    }
+
+    .form-label .obrigatorio { color: var(--azul-claro); }
+
+    .input-wrapper { position: relative; }
+
+    .input-icone-svg {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 17px;
+      height: 17px;
+      pointer-events: none;
+      color: #8AAAB8;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 11px 14px 11px 42px;
+      border: 1.5px solid var(--borda);
+      border-radius: 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.88rem;
+      color: #0A2E4A;
+      background: white;
+      transition: var(--transicao);
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--azul-claro);
+      box-shadow: 0 0 0 3px rgba(30,158,189,0.10);
+    }
+
+    .form-input.sem-icone { padding-left: 14px; }
+
+    .form-select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--borda);
+      border-radius: 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.88rem;
+      color: #0A2E4A;
+      background: white;
+      transition: var(--transicao);
+      outline: none;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    .form-select:focus {
+      border-color: var(--azul-claro);
+      box-shadow: 0 0 0 3px rgba(30,158,189,0.10);
+    }
+
+    .grade-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    /* Força da senha */
+    .forca-senha {
+      margin-top: 8px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .forca-barra {
+      flex: 1;
+      height: 4px;
+      border-radius: 2px;
+      background: #E8F0F3;
+      transition: var(--transicao);
+    }
+
+    .forca-barra.fraca    { background: #E85D4A; }
+    .forca-barra.media    { background: #F5B942; }
+    .forca-barra.forte    { background: var(--verde-limao); }
+    .forca-barra.muito-forte { background: var(--verde-medio); }
+
+    .forca-texto {
+      font-size: 0.72rem;
+      color: #8AAAB8;
+      margin-top: 4px;
+      text-align: right;
+    }
+
+    /* Termos */
+    .termos-wrapper {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 14px;
+      background: #F8FBFC;
+      border-radius: 10px;
+      border: 1px solid var(--borda);
+      margin-bottom: 20px;
+      font-size: 0.82rem;
+      color: #4A6B7C;
+      cursor: pointer;
+    }
+
+    .termos-wrapper input { margin-top: 2px; accent-color: var(--azul-medio); }
+
+    .termos-wrapper a { color: var(--azul-claro); text-decoration: none; }
+
+    /* Mensagens de feedback */
+    .msg-feedback {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .msg-feedback.sucesso {
+      background: rgba(61,214,140,0.10);
+      border: 1px solid rgba(61,214,140,0.30);
+      color: #1A8C75;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .msg-feedback.erro {
+      background: rgba(232,93,74,0.08);
+      border: 1px solid rgba(232,93,74,0.25);
+      color: #C0311E;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Botão cadastrar */
+    .btn-cadastrar {
+      width: 100%;
+      padding: 13px;
+      background: var(--grad-logo);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transicao);
+      box-shadow: 0 4px 18px rgba(21,118,168,0.28);
+      letter-spacing: 0.3px;
+    }
+
+    .btn-cadastrar:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(21,118,168,0.38); }
+    .btn-cadastrar:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+    .form-rodape {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 0.83rem;
+      color: #8AAAB8;
+    }
+
+    .form-rodape a { color: var(--azul-claro); text-decoration: none; font-weight: 500; }
+
+    /* Campos do gestor/admin (aparecem condicionalmente) */
+    .campo-gestor { display: none; }
+    .campo-gestor.visivel { display: block; }
+
+    @media (max-width: 600px) {
+      .cadastro-corpo { padding: 28px 24px; }
+      .selecao-perfis { grid-template-columns: 1fr; }
+      .grade-2 { grid-template-columns: 1fr; }
+      .cadastro-header { padding: 24px 24px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cadastro-container">
+
+    <!-- Cabeçalho -->
+    <div class="cadastro-header">
+      <img src="assets/images/logo.svg" alt="Logo ArIA" class="cadastro-header-logo"
+           onerror="this.src='assets/images/logo.jpg'" />
+      <div class="cadastro-header-texto">
+        <h1>Criar Conta</h1>
+        <p>Junte-se ao monitoramento inteligente do ar</p>
+      </div>
+    </div>
+
+    <!-- Etapas -->
+    <div class="etapas">
+      <div class="etapa ativa" id="etapa1">① Perfil</div>
+      <div class="etapa" id="etapa2">② Dados</div>
+      <div class="etapa" id="etapa3">③ Acesso</div>
+    </div>
+
+    <!-- Corpo do formulário -->
+    <div class="cadastro-corpo">
+
+      <!-- Mensagens de feedback -->
+      <div class="msg-feedback" id="msgFeedback"></div>
+
+      <form id="formCadastro" onsubmit="realizarCadastro(event)">
+
+        <!-- ETAPA 1: Seleção de perfil -->
+        <div id="secaoPerfil">
+          <div style="margin-bottom:16px;">
+            <div style="font-size:0.82rem;font-weight:500;color:#4A6B7C;margin-bottom:10px;">
+              Selecione seu tipo de acesso:
+            </div>
+            <div class="selecao-perfis">
+              <div class="perfil-card selecionado" onclick="selecionarPerfil(this, 'usuario')">
+                <img src="assets/icons/mycollection/png/029-usuario.png" alt="Usuário" style="width: 30px; height: 30px;">
+                <span class="icone"></span>
+                <span class="nome">Usuário</span>
+                <span class="desc">Visualização geral do ar</span>
+              </div>
+              <div class="perfil-card" onclick="selecionarPerfil(this, 'gestor')">
+                <img src="assets/icons/mycollection/png/030-estrategico.png" alt="Gestor" style="width: 30px; height: 30px;">
+                <span class="icone"></span>
+                <span class="nome">Gestor</span>
+                <span class="desc">Acesso a filtros avançados</span>
+              </div>
+              <div class="perfil-card" onclick="selecionarPerfil(this, 'admin')">
+                <img src="assets/icons/mycollection/png/006-apoio-suporte.png" alt="Admin" style="width: 30px; height: 30px;">
+                <span class="icone"></span>
+                <span class="nome">Administrador</span>
+                <span class="desc">Controle total do sistema</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <input type="hidden" id="perfilSelecionado" value="usuario" />
+
+        <!-- ETAPA 2: Dados pessoais -->
+        <div class="grade-2">
+          <div class="form-grupo">
+            <label class="form-label">Nome <span class="obrigatorio">*</span></label>
+            <div class="input-wrapper">
+              <svg class="input-icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+              <input type="text" class="form-input" id="inputNome" placeholder="Seu nome" required />
+            </div>
+          </div>
+
+          <div class="form-grupo">
+            <label class="form-label">Sobrenome <span class="obrigatorio">*</span></label>
+            <div class="input-wrapper">
+              <svg class="input-icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+              <input type="text" class="form-input" id="inputSobrenome" placeholder="Seu sobrenome" required />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label">E-mail <span class="obrigatorio">*</span></label>
+          <div class="input-wrapper">
+            <svg class="input-icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="4" width="20" height="16" rx="3"/>
+              <polyline points="2,4 12,14 22,4"/>
+            </svg>
+            <input type="email" class="form-input" id="inputEmail" placeholder="seu@email.com" required />
+          </div>
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label">Cidade / Bairro</label>
+          <div class="input-wrapper">
+            <svg class="input-icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            <input type="text" class="form-input" id="inputCidade" placeholder="Ex: Camaçari – Polo Industrial" />
+          </div>
+        </div>
+
+        <!-- Campos específicos para Gestor e Admin -->
+        <div class="campo-gestor" id="campoOrganizacao">
+          <div class="form-grupo">
+            <label class="form-label">Organização / Instituição</label>
+            <div class="input-wrapper">
+              <svg class="input-icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9,22 9,12 15,12 15,22"/>
+              </svg>
+              <input type="text" class="form-input" id="inputOrganizacao"
+                     placeholder="Nome da organização/órgão" />
+            </div>
+          </div>
+
+          <div class="form-grupo">
+            <label class="form-label">Cargo / Função</label>
+            <select class="form-select" id="inputCargo">
+              <option value="">Selecione seu cargo</option>
+              <option value="gestor_ambiental">Gestor Ambiental</option>
+              <option value="analista_dados">Analista de Dados</option>
+              <option value="pesquisador">Pesquisador</option>
+              <option value="servidor_publico">Servidor Público</option>
+              <option value="outro">Outro</option>
+            </select>
+          </div>
+
+          <div class="form-grupo">
+            <label class="form-label">Código de autorização</label>
+            <div class="input-wrapper">
+              <svg class="input-icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <input type="text" class="form-input" id="inputCodigoAuth"
+                     placeholder="Código fornecido pelo administrador" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ETAPA 3: Senha -->
+        <div class="form-grupo">
+          <label class="form-label">Senha <span class="obrigatorio">*</span></label>
+          <div class="input-wrapper">
+            <svg class="input-icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <input type="password" class="form-input" id="inputSenha"
+                   placeholder="Mínimo 8 caracteres" required minlength="8"
+                   oninput="verificarForcaSenha(this.value)" />
+          </div>
+          <!-- Indicador de força da senha -->
+          <div class="forca-senha" id="forcaBarra">
+            <div class="forca-barra" id="b1"></div>
+            <div class="forca-barra" id="b2"></div>
+            <div class="forca-barra" id="b3"></div>
+            <div class="forca-barra" id="b4"></div>
+          </div>
+          <div class="forca-texto" id="forcaTexto">Digite uma senha</div>
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label">Confirmar Senha <span class="obrigatorio">*</span></label>
+          <div class="input-wrapper">
+            <svg class="input-icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <input type="password" class="form-input" id="inputConfSenha"
+                   placeholder="Repita a senha" required />
+          </div>
+        </div>
+
+        <!-- Aceitar termos -->
+        <label class="termos-wrapper">
+          <input type="checkbox" id="aceitarTermos" required />
+          <span>
+            Concordo com os
+            <a href="#" onclick="return false;">Termos de Uso</a> e a
+            <a href="#" onclick="return false;">Política de Privacidade</a> do ArIA.
+            Entendo que meus dados serão utilizados exclusivamente para monitoramento ambiental.
+          </span>
+        </label>
+
+        <button type="submit" class="btn-cadastrar" id="btnCadastrar">
+          Criar minha conta
+        </button>
+
+      </form>
+
+      <div class="form-rodape">
+        Já tem uma conta? <a href="index.html">Fazer login</a>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       Script da página de Cadastro – ArIA
+       Equipe: Camila, Juliana, Maria, Sam, Simeon
+       ============================================================ */
+
+    // Seleciona o perfil clicado
+    function selecionarPerfil(elemento, tipo) {
+      document.querySelectorAll('.perfil-card').forEach(el => el.classList.remove('selecionado'));
+      elemento.classList.add('selecionado');
+      document.getElementById('perfilSelecionado').value = tipo;
+
+      // Exibe campos extras para gestor e admin
+      const campoOrganizacao = document.getElementById('campoOrganizacao');
+      if (tipo === 'gestor' || tipo === 'admin') {
+        campoOrganizacao.classList.add('visivel');
+      } else {
+        campoOrganizacao.classList.remove('visivel');
+      }
+    }
+
+    // Calcula a força da senha e atualiza a barra visual
+    function verificarForcaSenha(senha) {
+      let forca = 0;
+      const barras  = [document.getElementById('b1'), document.getElementById('b2'),
+                       document.getElementById('b3'), document.getElementById('b4')];
+      const textoEl = document.getElementById('forcaTexto');
+
+      // Critérios de avaliação
+      if (senha.length >= 8)                 forca++;
+      if (/[A-Z]/.test(senha))               forca++;
+      if (/[0-9]/.test(senha))               forca++;
+      if (/[!@#$%^&*()_+\-=\[\]{};']/.test(senha)) forca++;
+
+      // Limpa barras
+      barras.forEach(b => b.className = 'forca-barra');
+
+      // Preenche conforme nível
+      const classes = ['fraca', 'media', 'forte', 'muito-forte'];
+      const textos  = ['Senha fraca', 'Senha média', 'Senha forte', 'Senha muito forte'];
+
+      for (let i = 0; i < forca; i++) {
+        barras[i].classList.add(classes[forca - 1]);
+      }
+
+      textoEl.textContent = forca > 0 ? textos[forca - 1] : 'Digite uma senha';
+    }
+
+    // Processa o cadastro
+    async function realizarCadastro(evento) {
+      evento.preventDefault();
+
+      const nome       = document.getElementById('inputNome').value;
+      const sobrenome  = document.getElementById('inputSobrenome').value;
+      const email      = document.getElementById('inputEmail').value;
+      const cidade     = document.getElementById('inputCidade').value;
+      const perfil     = document.getElementById('perfilSelecionado').value;
+      const senha      = document.getElementById('inputSenha').value;
+      const confSenha  = document.getElementById('inputConfSenha').value;
+      const org        = document.getElementById('inputOrganizacao')?.value || '';
+      const cargo      = document.getElementById('inputCargo')?.value || '';
+      const codigoAuth = document.getElementById('inputCodigoAuth')?.value || '';
+      const btn        = document.getElementById('btnCadastrar');
+      const msg        = document.getElementById('msgFeedback');
+
+      // Validação local: senhas conferem
+      if (senha !== confSenha) {
+        exibirFeedback('erro', '⚠️ As senhas não conferem. Verifique e tente novamente.');
+        return;
+      }
+
+      btn.textContent = 'Criando conta...';
+      btn.disabled    = true;
+
+      try {
+        // Envia para o backend
+        const resposta = await fetch('/api/auth/cadastro', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nome: `${nome} ${sobrenome}`,
+            email, senha, perfil, cidade,
+            organizacao: org,
+            cargo, codigoAuth
+          })
+        });
+
+        const dados = await resposta.json();
+
+        if (resposta.ok) {
+          exibirFeedback('sucesso', '✅ Conta criada com sucesso! Redirecionando para o login...');
+          setTimeout(() => { window.location.href = 'index.html'; }, 2000);
+        } else {
+          exibirFeedback('erro', `⚠️ ${dados.mensagem || 'Erro ao criar conta.'}`);
+        }
+
+      } catch (erro) {
+        // Modo demo: simula criação com sucesso
+        console.warn('[ArIA] Backend offline – modo demo:', erro);
+        exibirFeedback('sucesso', '✅ Conta criada com sucesso! Redirecionando...');
+        setTimeout(() => { window.location.href = 'index.html'; }, 2000);
+
+      } finally {
+        btn.textContent = 'Criar minha conta';
+        btn.disabled    = false;
+      }
+    }
+
+    // Exibe mensagem de feedback na tela
+    function exibirFeedback(tipo, mensagem) {
+      const el = document.getElementById('msgFeedback');
+      el.className = `msg-feedback ${tipo}`;
+      el.textContent = mensagem;
+      el.style.display = 'flex';
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  </script>
+
+</body>
+</html>

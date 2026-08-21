@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ArIA – Administração</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/global.css"/>
+  <style>
+    body { background: #F0F7F9; }
+    .grade-stats-admin { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-admin {
+      background: white; border-radius: 14px; padding: 18px;
+      border: 1.5px solid rgba(21,118,168,0.10); display: flex; align-items: center; gap: 14px;
+    }
+    .stat-admin-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0;
+    }
+    .stat-admin-icon img,
+    .admin-tab img {
+      width: 50px; height: 50px; object-fit: contain;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    .stat-admin-num { font-family:'Outfit';font-size:1.5rem;font-weight:800;color:#0A2E4A; }
+    .stat-admin-label { font-size:0.72rem;color:#8AAAB8;font-weight:500;margin-top:1px; }
+
+    /* Tabs */
+    .admin-tabs { display:flex;gap:4px;background:rgba(21,118,168,0.06);border-radius:12px;padding:4px;margin-bottom:20px; }
+    .admin-tab {
+      flex:1;padding:10px;text-align:center;border-radius:9px;font-size:0.82rem;font-weight:600;
+      cursor:pointer;transition:all 0.2s;color:#6B8A9A;border:none;background:transparent;font-family:'Outfit';
+    }
+    .admin-tab.ativo { background:white;color:#1576A8;box-shadow:0 2px 8px rgba(21,118,168,0.12); }
+
+    /* Tabela */
+    .tabela-admin { width:100%;border-collapse:collapse; }
+    .tabela-admin th {
+      font-size:0.72rem;font-weight:600;color:#8AAAB8;text-transform:uppercase;
+      letter-spacing:0.6px;padding:10px 14px;border-bottom:2px solid rgba(21,118,168,0.08);
+      text-align:left;background:#FAFCFD;
+    }
+    .tabela-admin td { padding:12px 14px;font-size:0.83rem;color:#2A4A5A;border-bottom:1px solid rgba(21,118,168,0.06); }
+    .tabela-admin tr:hover td { background:#F5FAFB; }
+    .badge-perfil {
+      display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;
+      font-size:0.70rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;
+    }
+    .perfil-admin    { background:rgba(200,50,100,0.10);color:#C83264; }
+    .perfil-gestor   { background:rgba(21,118,168,0.10);color:#1576A8; }
+    .perfil-usuario  { background:rgba(61,214,140,0.10);color:#1A8C75; }
+    .badge-status {
+      display:inline-flex;align-items:center;gap:5px;padding:3px 10px;
+      border-radius:20px;font-size:0.70rem;font-weight:600;
+    }
+    .status-ativo   { background:rgba(61,214,140,0.12);color:#1A8C75; }
+    .status-inativo { background:rgba(200,80,80,0.10);color:#C84040; }
+    .btn-acao {
+      padding:5px 12px;border-radius:8px;font-size:0.72rem;font-weight:600;
+      cursor:pointer;border:none;font-family:'Space Grotesk';margin-right:4px;transition:all 0.2s;
+    }
+    .btn-editar { background:rgba(21,118,168,0.08);color:#1576A8; }
+    .btn-editar:hover { background:rgba(21,118,168,0.15); }
+    .btn-excluir { background:rgba(200,80,80,0.08);color:#C84040; }
+    .btn-excluir:hover { background:rgba(200,80,80,0.15); }
+    .btn-novo {
+      padding:10px 20px;background:linear-gradient(135deg,#3DD68C,#1576A8);
+      color:white;border:none;border-radius:10px;font-family:'Outfit';font-size:0.85rem;
+      font-weight:600;cursor:pointer;transition:all 0.2s;box-shadow:0 4px 14px rgba(21,118,168,0.25);
+    }
+    .btn-novo:hover { transform:translateY(-1px);opacity:0.92; }
+
+    /* Modal */
+    .modal-overlay {
+      display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);
+      z-index:1000;align-items:center;justify-content:center;
+    }
+    .modal-overlay.aberto { display:flex; }
+    .modal-caixa {
+      background:white;border-radius:20px;padding:32px;width:460px;max-width:95vw;
+      box-shadow:0 20px 60px rgba(0,0,0,0.2);animation:fadeInUp 0.25s ease;
+    }
+    .modal-titulo { font-family:'Outfit';font-size:1.1rem;font-weight:700;color:#0A2E4A;margin-bottom:20px; }
+    .campo-form { margin-bottom:14px; }
+    .campo-form label { display:block;font-size:0.78rem;font-weight:500;color:#4A6B7C;margin-bottom:5px; }
+    .campo-form input, .campo-form select {
+      width:100%;padding:10px 13px;border:1.5px solid rgba(21,118,168,0.18);border-radius:10px;
+      font-family:'Space Grotesk';font-size:0.85rem;color:#0A2E4A;background:white;outline:none;
+    }
+    .campo-form input:focus, .campo-form select:focus { border-color:#1E9EBD; }
+    .modal-acoes { display:flex;gap:10px;justify-content:flex-end;margin-top:20px; }
+    .btn-cancelar {
+      padding:10px 20px;background:white;border:1.5px solid rgba(21,118,168,0.2);
+      border-radius:10px;font-family:'Outfit';font-size:0.85rem;font-weight:600;
+      color:#6B8A9A;cursor:pointer;
+    }
+    .btn-salvar {
+      padding:10px 22px;background:linear-gradient(135deg,#3DD68C,#1576A8);
+      color:white;border:none;border-radius:10px;font-family:'Outfit';font-size:0.85rem;
+      font-weight:600;cursor:pointer;
+    }
+
+    /* Input de busca */
+    .input-busca {
+      padding:9px 14px 9px 36px;border:1.5px solid rgba(21,118,168,0.15);border-radius:10px;
+      font-family:'Space Grotesk';font-size:0.82rem;color:#0A2E4A;outline:none;background:#F8FBFC;
+      width:220px;
+    }
+    .input-busca:focus { border-color:#1E9EBD; background:white; }
+    .busca-wrapper { position:relative; }
+    .busca-wrapper::before {
+      content:'🔍';position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:0.78rem;
+    }
+
+    @keyframes fadeInUp { from { opacity:0;transform:translateY(10px); } to { opacity:1;transform:translateY(0); } }
+    @media(max-width:900px) { .grade-stats-admin { grid-template-columns:repeat(2,1fr); } }
+    @media(max-width:600px) { .grade-stats-admin { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div id="conteudo-pagina">
+    <div class="pagina-conteudo">
+      <div style="margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <h1 class="pagina-titulo">Painel Administrativo</h1>
+          <p class="pagina-descricao">Gerencie usuários, sensores e configurações do sistema</p>
+        </div>
+        <div style="font-size:0.78rem;color:#8AAAB8;">
+          Acesso restrito a Administradores
+        </div>
+      </div>
+
+      <!-- Estatísticas gerais -->
+      <div class="grade-stats-admin">
+        <div class="stat-admin">
+          <div class="stat-admin-icon" style="background: #ffff">
+            <img src="assets/icons/mycollection/png/029-usuario.png" alt="Usuários" />
+          </div>
+          <div>
+            <div class="stat-admin-num" id="totalUsuarios">--</div>
+            <div class="stat-admin-label">Usuários Cadastrados</div>
+          </div>
+        </div>
+        <div class="stat-admin">
+          <div class="stat-admin-icon" style="background:#ffff">
+            <img src="assets/icons/mycollection/png/031-sensor-ultrassonico.png" alt="Sensores" />
+          </div>
+          <div>
+            <div class="stat-admin-num" id="totalSensores">--</div>
+            <div class="stat-admin-label">Sensores Ativos</div>
+          </div>
+        </div>
+        <div class="stat-admin">
+          <div class="stat-admin-icon" style="background:#ffff">
+            <img src="assets/icons/mycollection/png/025-monitoramento-1.png" alt="Leituras" />
+          </div>
+          <div>
+            <div class="stat-admin-num" id="totalMedicoes">--</div>
+            <div class="stat-admin-label">Leituras Hoje</div>
+          </div>
+        </div>
+        <div class="stat-admin">
+          <div class="stat-admin-icon" style="background:#ffff">
+            <img src="assets/icons/mycollection/png/036-integracao.png" alt="Alertas" />
+          </div>
+          <div>
+            <div class="stat-admin-num" id="totalAlertas">--</div>
+            <div class="stat-admin-label">Alertas Ativos</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="admin-tabs">
+        <button class="admin-tab ativo" onclick="trocarAba('usuarios')"><img src="assets/icons/mycollection/png/029-usuario.png"" alt="Usuários" /> Usuários</button>
+        <button class="admin-tab" onclick="trocarAba('sensores')"><img src="assets/icons/mycollection/png/031-sensor-ultrassonico.png" alt="Sensores" /> Sensores</button>
+        <button class="admin-tab" onclick="trocarAba('logs')"><img src="assets/icons/mycollection/png/032-livro-de-contatos.png" alt="Logs" /> Logs do Sistema</button>
+        <button class="admin-tab" onclick="trocarAba('config')"><img src="assets/icons/mycollection/png/019-filtro.png" alt="Configurações" /> Configurações</button>
+      </div>
+
+      <!-- ABA: USUÁRIOS -->
+      <div id="aba-usuarios" class="card" style="padding:0;overflow:hidden;">
+        <div style="padding:18px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(21,118,168,0.08);">
+          <div class="card-titulo">Gerenciar Usuários</div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <div class="busca-wrapper">
+              <input type="text" class="input-busca" placeholder="Buscar usuário..." oninput="buscarUsuario(this.value)" id="buscaUsuario"/>
+            </div>
+            <button class="btn-novo" onclick="abrirModalUsuario()">+ Novo Usuário</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="tabela-admin" id="tabelaUsuarios">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>E-mail</th>
+                <th>Perfil</th>
+                <th>Status</th>
+                <th>Cadastrado em</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="corpoTabelaUsuarios">
+              <tr><td colspan="7" style="text-align:center;color:#8AAAB8;padding:30px;">Carregando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="paginacaoUsuarios" style="padding:14px 22px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(21,118,168,0.06);">
+          <span style="font-size:0.78rem;color:#8AAAB8;" id="infoUsuarios"></span>
+          <div style="display:flex;gap:6px;" id="btnsPaginacaoUsuarios"></div>
+        </div>
+      </div>
+
+      <!-- ABA: SENSORES -->
+      <div id="aba-sensores" class="card" style="padding:0;overflow:hidden;display:none;">
+        <div style="padding:18px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(21,118,168,0.08);">
+          <div class="card-titulo">Gerenciar Sensores</div>
+          <button class="btn-novo" onclick="abrirModalSensor()">+ Novo Sensor</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="tabela-admin" id="tabelaSensores">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>Localização</th>
+                <th>Lat / Long</th>
+                <th>Status</th>
+                <th>Última Leitura</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="corpoTabelaSensores">
+              <tr><td colspan="7" style="text-align:center;color:#8AAAB8;padding:30px;">Carregando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ABA: LOGS -->
+      <div id="aba-logs" class="card" style="padding:0;overflow:hidden;display:none;">
+        <div style="padding:18px 22px;border-bottom:1px solid rgba(21,118,168,0.08);display:flex;align-items:center;justify-content:space-between;">
+          <div class="card-titulo">Logs do Sistema</div>
+          <button class="btn-novo" style="background:rgba(21,118,168,0.08);color:#1576A8;box-shadow:none;border:1px solid rgba(21,118,168,0.2);" onclick="exportarLogs()">⬇ Exportar</button>
+        </div>
+        <div style="padding:16px 22px;max-height:440px;overflow-y:auto;" id="listaLogs">
+          <p style="text-align:center;color:#8AAAB8;padding:20px;">Carregando logs...</p>
+        </div>
+      </div>
+
+      <!-- ABA: CONFIGURAÇÕES -->
+      <div id="aba-config" class="card" style="padding:28px;display:none;">
+        <div class="card-titulo" style="margin-bottom:20px;">Configurações do Sistema</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+          <div>
+            <div class="campo-form">
+              <label>Intervalo de leitura dos sensores (segundos)</label>
+              <input type="number" value="30" min="5" max="300" id="cfgIntervalo"/>
+            </div>
+            <div class="campo-form">
+              <label>Limite de alerta IQA</label>
+              <input type="number" value="80" min="0" max="200" id="cfgLimiteIQA"/>
+            </div>
+            <div class="campo-form">
+              <label>E-mail de notificação de alertas</label>
+              <input type="email" value="ariamonitoramentointeligente@gmail.com" id="cfgEmailAlerta"/>
+            </div>
+          </div>
+
+          <div>
+            <div class="campo-form">
+              <label>Servidor MQTT</label>
+              <input type="text" value="mqtt://localhost:1883" id="cfgMQTT"/>
+            </div>
+            <div class="campo-form">
+              <label>Retenção de dados históricos (dias)</label>
+              <input type="number" value="365" min="30" max="3650" id="cfgRetencao"/>
+            </div>
+            <div class="campo-form">
+              <label>Versão do sistema</label>
+              <input type="text" value="ArIA v1.0.0 – SENAI Camaçari 2026" readonly style="background:#F0F7F9;color:#8AAAB8;"/>
+            </div>
+          </div>
+        </div>
+        <button class="btn-novo" onclick="salvarConfigs()" style="margin-top:8px;">💾 Salvar Configurações</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal Usuário -->
+  <div class="modal-overlay" id="modalUsuario">
+    <div class="modal-caixa">
+      <div class="modal-titulo" id="modalUsuarioTitulo">Novo Usuário</div>
+      <input type="hidden" id="modalUsuarioId"/>
+      <div class="campo-form">
+        <label>Nome completo *</label>
+        <input type="text" id="muNome" placeholder="Nome do usuário"/>
+      </div>
+      <div class="campo-form">
+        <label>E-mail *</label>
+        <input type="email" id="muEmail" placeholder="email@exemplo.com"/>
+      </div>
+      <div class="campo-form">
+        <label>Perfil de acesso *</label>
+        <select id="muPerfil">
+          <option value="usuario">Usuário</option>
+          <option value="gestor">Gestor</option>
+          <option value="admin">Administrador</option>
+        </select>
+      </div>
+      <div class="campo-form" id="campoOrg" style="display:none;">
+        <label>Organização</label>
+        <input type="text" id="muOrg" placeholder="Nome da organização"/>
+      </div>
+      <div class="campo-form">
+        <label>Status</label>
+        <select id="muStatus">
+          <option value="ativo">Ativo</option>
+          <option value="inativo">Inativo</option>
+        </select>
+      </div>
+      <div class="modal-acoes">
+        <button class="btn-cancelar" onclick="fecharModal('modalUsuario')">Cancelar</button>
+        <button class="btn-salvar" onclick="salvarUsuario()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Sensor -->
+  <div class="modal-overlay" id="modalSensor">
+    <div class="modal-caixa">
+      <div class="modal-titulo" id="modalSensorTitulo">Novo Sensor</div>
+      <input type="hidden" id="modalSensorId"/>
+      <div class="campo-form">
+        <label>Nome do sensor *</label>
+        <input type="text" id="msNome" placeholder="Ex: Sensor Centro Camaçari"/>
+      </div>
+      <div class="campo-form">
+        <label>Localização *</label>
+        <input type="text" id="msLocal" placeholder="Ex: Centro, Camaçari/BA"/>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="campo-form">
+          <label>Latitude *</label>
+          <input type="number" id="msLat" placeholder="-12.6978" step="0.0001"/>
+        </div>
+        <div class="campo-form">
+          <label>Longitude *</label>
+          <input type="number" id="msLong" placeholder="-38.3100" step="0.0001"/>
+        </div>
+      </div>
+      <div class="campo-form">
+        <label>Status</label>
+        <select id="msStatus">
+          <option value="ativo">Ativo</option>
+          <option value="inativo">Inativo</option>
+          <option value="manutencao">Em manutenção</option>
+        </select>
+      </div>
+      <div class="modal-acoes">
+        <button class="btn-cancelar" onclick="fecharModal('modalSensor')">Cancelar</button>
+        <button class="btn-salvar" onclick="salvarSensor()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/layout.js"></script>
+  <script>
+    // ============================================================
+    // DADOS DEMO
+    // ============================================================
+    let usuariosDemo = [
+      { id:1, nome:'Camila Paranhos',   email:'camila@senai.com',   perfil:'admin',   status:'ativo',   createdAt:'2026-01-10' },
+      { id:2, nome:'Juliana Cardoso',   email:'juliana@senai.com',  perfil:'gestor',  status:'ativo',   createdAt:'2026-01-10' },
+      { id:3, nome:'Maria Zaine',       email:'maria@senai.com',    perfil:'gestor',  status:'ativo',   createdAt:'2026-01-10' },
+      { id:4, nome:'Sam Rodrigues',     email:'sam@senai.com',      perfil:'usuario', status:'ativo',   createdAt:'2026-01-10' },
+      { id:5, nome:'Simeon Gomes',      email:'simeon@senai.com',   perfil:'admin',   status:'ativo',   createdAt:'2026-01-10' },
+      { id:6, nome:'João da Silva',     email:'joao@email.com',     perfil:'usuario', status:'inativo', createdAt:'2026-02-15' },
+      { id:7, nome:'Ana Costa',         email:'ana@email.com',      perfil:'usuario', status:'ativo',   createdAt:'2026-02-20' },
+    ];
+
+    let sensoresDemo = [
+      { id:1, nome:'Sensor Centro',    local:'Centro, Camaçari',    lat:-12.6978, lng:-38.3100, status:'ativo',      ultima:'2026-03-20 10:30' },
+      { id:2, nome:'Sensor Polo',      local:'Polo Industrial',     lat:-12.6650, lng:-38.3350, status:'ativo',      ultima:'2026-03-20 10:29' },
+      { id:3, nome:'Sensor Abrantes',  local:'Abrantes, Camaçari',  lat:-12.7200, lng:-38.2800, status:'ativo',      ultima:'2026-03-20 10:28' },
+      { id:4, nome:'Sensor Porto',     local:'Porto de Camaçari',   lat:-12.6500, lng:-38.3000, status:'manutencao', ultima:'2026-03-19 18:45' },
+      { id:5, nome:'Sensor Bairro Novo',local:'Bairro Novo',        lat:-12.7100, lng:-38.3200, status:'ativo',      ultima:'2026-03-20 10:31' },
+    ];
+
+    let paginaAtualUsuarios = 1;
+    const ITENS_POR_PAGINA = 5;
+
+    // ============================================================
+    // INICIALIZAÇÃO
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Verifica se é admin
+      const perfil = localStorage.getItem('perfil');
+      if (perfil && perfil !== 'admin') {
+        alert('Acesso restrito a administradores.');
+        window.location.href = 'dashboard.html';
+        return;
+      }
+
+      inicializarLayout('Administração', 'admin.html');
+      carregarEstatisticas();
+      renderizarUsuarios();
+    });
+
+    // ============================================================
+    // ESTATÍSTICAS
+    // ============================================================
+    async function carregarEstatisticas() {
+      try {
+        const r = await fetchAPI('/api/admin/stats');
+        document.getElementById('totalUsuarios').textContent = r.usuarios || usuariosDemo.length;
+        document.getElementById('totalSensores').textContent = r.sensores || sensoresDemo.filter(s=>s.status==='ativo').length;
+        document.getElementById('totalMedicoes').textContent = r.medicoesHoje || '2.880';
+        document.getElementById('totalAlertas').textContent  = r.alertasAtivos || '0';
+      } catch {
+        document.getElementById('totalUsuarios').textContent = usuariosDemo.length;
+        document.getElementById('totalSensores').textContent = sensoresDemo.filter(s=>s.status==='ativo').length;
+        document.getElementById('totalMedicoes').textContent = '2.880';
+        document.getElementById('totalAlertas').textContent  = '0';
+      }
+    }
+
+    // ============================================================
+    // TABS
+    // ============================================================
+    function trocarAba(aba) {
+      document.querySelectorAll('.admin-tab').forEach((t,i) => {
+        t.classList.remove('ativo');
+        const abas = ['usuarios','sensores','logs','config'];
+        document.getElementById('aba-' + abas[i]).style.display = 'none';
+      });
+      document.querySelectorAll('.admin-tab').forEach((t,i) => {
+        const abas = ['usuarios','sensores','logs','config'];
+        if (abas[i] === aba) t.classList.add('ativo');
+      });
+      document.getElementById('aba-' + aba).style.display = 'block';
+
+      if (aba === 'sensores') renderizarSensores();
+      if (aba === 'logs') renderizarLogs();
+    }
+
+    // ============================================================
+    // TABELA DE USUÁRIOS
+    // ============================================================
+    function renderizarUsuarios(lista) {
+      const dados = lista || usuariosDemo;
+      const inicio = (paginaAtualUsuarios - 1) * ITENS_POR_PAGINA;
+      const pagina = dados.slice(inicio, inicio + ITENS_POR_PAGINA);
+
+      const tbody = document.getElementById('corpoTabelaUsuarios');
+      tbody.innerHTML = pagina.map(u => `
+        <tr>
+          <td style="color:#8AAAB8;font-weight:600;">#${u.id}</td>
+          <td style="font-weight:600;">${u.nome}</td>
+          <td>${u.email}</td>
+          <td><span class="badge-perfil perfil-${u.perfil}">${u.perfil}</span></td>
+          <td>
+            <span class="badge-status status-${u.status}">
+              <span style="width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block;"></span>
+              ${u.status}
+            </span>
+          </td>
+          <td>${u.createdAt}</td>
+          <td>
+            <button class="btn-acao btn-editar" onclick="editarUsuario(${u.id})">✏️ Editar</button>
+            <button class="btn-acao btn-excluir" onclick="excluirUsuario(${u.id})">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // Paginação
+      const total = dados.length;
+      const totalPaginas = Math.ceil(total / ITENS_POR_PAGINA);
+      document.getElementById('infoUsuarios').textContent =
+        `Exibindo ${inicio+1}–${Math.min(inicio+ITENS_POR_PAGINA,total)} de ${total} usuários`;
+
+      const btns = document.getElementById('btnsPaginacaoUsuarios');
+      btns.innerHTML = Array.from({length:totalPaginas},(_,i) => `
+        <button onclick="irPagina(${i+1})"
+          style="width:30px;height:30px;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer;border:1.5px solid rgba(21,118,168,0.15);
+          background:${paginaAtualUsuarios===i+1?'#1576A8':'white'};
+          color:${paginaAtualUsuarios===i+1?'white':'#6B8A9A'};"
+        >${i+1}</button>
+      `).join('');
+    }
+
+    function irPagina(n) {
+      paginaAtualUsuarios = n;
+      renderizarUsuarios();
+    }
+
+    function buscarUsuario(termo) {
+      paginaAtualUsuarios = 1;
+      if (!termo.trim()) { renderizarUsuarios(); return; }
+      const filtrado = usuariosDemo.filter(u =>
+        u.nome.toLowerCase().includes(termo.toLowerCase()) ||
+        u.email.toLowerCase().includes(termo.toLowerCase())
+      );
+      renderizarUsuarios(filtrado);
+    }
+
+    // ============================================================
+    // MODAL USUÁRIO
+    // ============================================================
+    function abrirModalUsuario() {
+      document.getElementById('modalUsuarioTitulo').textContent = 'Novo Usuário';
+      document.getElementById('modalUsuarioId').value = '';
+      document.getElementById('muNome').value = '';
+      document.getElementById('muEmail').value = '';
+      document.getElementById('muPerfil').value = 'usuario';
+      document.getElementById('muStatus').value = 'ativo';
+      document.getElementById('campoOrg').style.display = 'none';
+      document.getElementById('modalUsuario').classList.add('aberto');
+    }
+
+    function editarUsuario(id) {
+      const u = usuariosDemo.find(x => x.id === id);
+      if (!u) return;
+      document.getElementById('modalUsuarioTitulo').textContent = 'Editar Usuário';
+      document.getElementById('modalUsuarioId').value = id;
+      document.getElementById('muNome').value = u.nome;
+      document.getElementById('muEmail').value = u.email;
+      document.getElementById('muPerfil').value = u.perfil;
+      document.getElementById('muStatus').value = u.status;
+      document.getElementById('modalUsuario').classList.add('aberto');
+    }
+
+    function salvarUsuario() {
+      const id = document.getElementById('modalUsuarioId').value;
+      const dados = {
+        nome:   document.getElementById('muNome').value,
+        email:  document.getElementById('muEmail').value,
+        perfil: document.getElementById('muPerfil').value,
+        status: document.getElementById('muStatus').value
+      };
+      if (!dados.nome || !dados.email) { alert('Preencha os campos obrigatórios.'); return; }
+
+      if (id) {
+        // Editar
+        const i = usuariosDemo.findIndex(x => x.id === parseInt(id));
+        if (i >= 0) usuariosDemo[i] = { ...usuariosDemo[i], ...dados };
+      } else {
+        // Novo
+        usuariosDemo.push({ id: usuariosDemo.length + 1, ...dados, createdAt: new Date().toISOString().split('T')[0] });
+      }
+
+      fecharModal('modalUsuario');
+      renderizarUsuarios();
+      document.getElementById('totalUsuarios').textContent = usuariosDemo.length;
+    }
+
+    function excluirUsuario(id) {
+      if (!confirm('Deseja excluir este usuário?')) return;
+      usuariosDemo = usuariosDemo.filter(u => u.id !== id);
+      renderizarUsuarios();
+      document.getElementById('totalUsuarios').textContent = usuariosDemo.length;
+    }
+
+    // ============================================================
+    // TABELA DE SENSORES
+    // ============================================================
+    function renderizarSensores() {
+      const tbody = document.getElementById('corpoTabelaSensores');
+      tbody.innerHTML = sensoresDemo.map(s => `
+        <tr>
+          <td style="color:#8AAAB8;font-weight:600;">#${s.id}</td>
+          <td style="font-weight:600;">${s.nome}</td>
+          <td>${s.local}</td>
+          <td style="font-family:'Outfit';font-size:0.78rem;color:#6B8A9A;">${s.lat}, ${s.lng}</td>
+          <td>
+            <span class="badge-status ${s.status==='ativo'?'status-ativo':s.status==='inativo'?'status-inativo':''}">
+              ${s.status==='manutencao'?'🔧 manutenção':s.status}
+            </span>
+          </td>
+          <td style="font-size:0.78rem;color:#8AAAB8;">${s.ultima}</td>
+          <td>
+            <button class="btn-acao btn-editar" onclick="editarSensor(${s.id})">✏️ Editar</button>
+            <button class="btn-acao btn-excluir" onclick="excluirSensor(${s.id})">Remover</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function abrirModalSensor() {
+      document.getElementById('modalSensorTitulo').textContent = 'Novo Sensor';
+      document.getElementById('modalSensorId').value = '';
+      ['msNome','msLocal','msLat','msLong'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('msStatus').value = 'ativo';
+      document.getElementById('modalSensor').classList.add('aberto');
+    }
+
+    function editarSensor(id) {
+      const s = sensoresDemo.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('modalSensorTitulo').textContent = 'Editar Sensor';
+      document.getElementById('modalSensorId').value = id;
+      document.getElementById('msNome').value  = s.nome;
+      document.getElementById('msLocal').value = s.local;
+      document.getElementById('msLat').value   = s.lat;
+      document.getElementById('msLong').value  = s.lng;
+      document.getElementById('msStatus').value = s.status;
+      document.getElementById('modalSensor').classList.add('aberto');
+    }
+
+    function salvarSensor() {
+      const id = document.getElementById('modalSensorId').value;
+      const dados = {
+        nome:   document.getElementById('msNome').value,
+        local:  document.getElementById('msLocal').value,
+        lat:    parseFloat(document.getElementById('msLat').value),
+        lng:    parseFloat(document.getElementById('msLong').value),
+        status: document.getElementById('msStatus').value,
+        ultima: new Date().toLocaleString('pt-BR')
+      };
+      if (!dados.nome || !dados.local) { alert('Preencha os campos obrigatórios.'); return; }
+
+      if (id) {
+        const i = sensoresDemo.findIndex(x => x.id === parseInt(id));
+        if (i >= 0) sensoresDemo[i] = { ...sensoresDemo[i], ...dados };
+      } else {
+        sensoresDemo.push({ id: sensoresDemo.length + 1, ...dados });
+      }
+
+      fecharModal('modalSensor');
+      renderizarSensores();
+    }
+
+    function excluirSensor(id) {
+      if (!confirm('Deseja remover este sensor?')) return;
+      sensoresDemo = sensoresDemo.filter(s => s.id !== id);
+      renderizarSensores();
+    }
+
+    // ============================================================
+    // LOGS
+    // ============================================================
+    function renderizarLogs() {
+      const logsDemo = [
+        { tipo:'info',  msg:'Sistema iniciado',                    hora:'10:30:01' },
+        { tipo:'ok',    msg:'Sensor #1 – leitura registrada',      hora:'10:30:05' },
+        { tipo:'ok',    msg:'Sensor #2 – leitura registrada',      hora:'10:30:08' },
+        { tipo:'warn',  msg:'Sensor #4 – sem resposta (timeout)',  hora:'10:29:45' },
+        { tipo:'ok',    msg:'Backup do banco realizado',           hora:'10:00:00' },
+        { tipo:'info',  msg:'Usuário admin@aria logado',           hora:'09:45:12' },
+        { tipo:'ok',    msg:'API IA respondeu em 420ms',           hora:'09:45:30' },
+        { tipo:'info',  msg:'Dados históricos carregados',         hora:'09:00:00' },
+      ];
+
+      const cores = { info:'#1576A8', ok:'#3DD68C', warn:'#F5B942', error:'#F56442' };
+      document.getElementById('listaLogs').innerHTML = logsDemo.map(l => `
+        <div style="display:flex;gap:12px;padding:9px 0;border-bottom:1px solid rgba(21,118,168,0.06);align-items:center;">
+          <div style="font-family:'Outfit';font-size:0.70rem;color:#B0C8D4;flex-shrink:0;width:60px;">${l.hora}</div>
+          <div style="width:8px;height:8px;border-radius:50%;background:${cores[l.tipo]};flex-shrink:0;"></div>
+          <div style="font-size:0.82rem;color:#2A4A5A;">${l.msg}</div>
+          <div style="margin-left:auto;font-size:0.68rem;font-weight:700;color:${cores[l.tipo]};text-transform:uppercase;">${l.tipo}</div>
+        </div>
+      `).join('');
+    }
+
+    function exportarLogs() {
+      alert('Exportação de logs: funcionalidade disponível na versão completa com backend.');
+    }
+
+    // ============================================================
+    // CONFIGS
+    // ============================================================
+    function salvarConfigs() {
+      alert('✅ Configurações salvas! (Modo demo – conecte o backend para persistir)');
+    }
+
+    // ============================================================
+    // MODAL HELPERS
+    // ============================================================
+    function fecharModal(id) {
+      document.getElementById(id).classList.remove('aberto');
+    }
+
+    // Fecha modal ao clicar fora
+    document.querySelectorAll('.modal-overlay').forEach(m => {
+      m.addEventListener('click', e => {
+        if (e.target === m) fecharModal(m.id);
+      });
+    });
+
+    // Mostra campo organização para gestor/admin
+    document.getElementById('muPerfil')?.addEventListener('change', e => {
+      document.getElementById('campoOrg').style.display =
+        ['gestor','admin'].includes(e.target.value) ? 'block' : 'none';
+    });
+  </script>
+</body>
+</html>

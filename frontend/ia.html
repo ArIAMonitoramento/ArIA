@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ArIA – Assistente de IA</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/global.css"/>
+  <style>
+    body { background: #F0F7F9; overflow: hidden; }
+    .conteudo-principal { height: 100vh; min-height: 0; overflow: hidden; }
+    #conteudo-pagina { min-height: 0; overflow: hidden; }
+    .rodape { display: none; }
+    .pagina-conteudo {
+      height: calc(100vh - 66px);
+      padding: 16px 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .ia-page-header { flex-shrink: 0; margin-bottom: 10px; }
+    .ia-page-header .pagina-titulo { font-size: 1.25rem; margin-bottom: 2px; }
+    .ia-page-header .pagina-descricao { font-size: 0.76rem; margin-bottom: 0; line-height: 1.35; }
+    .ia-layout {
+      display: grid;
+      grid-template-columns: 285px minmax(0, 1fr);
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Painel lateral esquerdo */
+    .ia-painel-lateral { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
+    .status-ia {
+      background: linear-gradient(135deg, #0D4F7C, #1576A8);
+      border-radius: 14px; padding: 12px; color: white; text-align: center;
+    }
+    .status-ia-icon {
+      width: 50px; height: 50px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.555); margin: 0 auto 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .status-ia-icon img {
+      width: 40px; height: 40px; object-fit: contain;
+    }
+    .titulo-icone {
+      width: 18px; height: 18px; margin-right: 8px; vertical-align: middle;
+      display: inline-block; object-fit: contain;
+    }
+    .status-ia-nome { font-family: 'Outfit'; font-weight: 700; font-size: 0.88rem; }
+    .status-ia-desc { font-size: 0.68rem; opacity: 0.8; margin-top: 2px; line-height: 1.25; }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px; background: rgba(61,214,140,0.2);
+      border: 1px solid rgba(61,214,140,0.4); border-radius: 20px; padding: 2px 9px;
+      font-size: 0.66rem; font-weight: 600; color: #3DD68C; margin-top: 7px;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #3DD68C; animation: pulsar 1.5s infinite; }
+    .ia-card { padding: 10px !important; flex-shrink: 0; }
+    .ia-card .card-titulo { font-size: 0.82rem; margin-bottom: 6px !important; }
+    .info-assistente { display: none; }
+
+    /* Sugestões rápidas */
+    .sugestoes-lista { display: flex; flex-direction: column; gap: 5px; }
+    .sugestao-btn {
+      width: 100%; padding: 5px 8px; background: white;
+      border: 1.5px solid rgba(21,118,168,0.15); border-radius: 10px;
+      font-family: 'Space Grotesk'; font-size: 0.66rem; color: #1576A8;
+      cursor: pointer; text-align: left; transition: all 0.2s; font-weight: 500;
+      line-height: 1.16;
+    }
+    .sugestao-btn:hover { background: rgba(21,118,168,0.06); border-color: rgba(21,118,168,0.35); }
+
+    /* Área de chat principal */
+    .ia-chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: white; border-radius: 18px; overflow: hidden; border: 1.5px solid rgba(21,118,168,0.10); }
+    .chat-header {
+      padding: 10px 16px; border-bottom: 1px solid rgba(21,118,168,0.08);
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .chat-titulo { font-family: 'Outfit'; font-weight: 600; font-size: 0.86rem; color: #0A2E4A; }
+    .chat-subtitulo { font-size: 0.66rem; color: #8AAAB8; }
+    .btn-limpar {
+      padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(21,118,168,0.2);
+      background: white; font-size: 0.75rem; color: #6B8A9A; cursor: pointer; font-family: 'Space Grotesk';
+    }
+    .btn-limpar:hover { background: #F0F7F9; }
+
+    /* Mensagens */
+    .chat-mensagens {
+      flex: 1; min-height: 0; overflow-y: auto; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+      background: #FAFCFD;
+    }
+    .mensagem { display: flex; gap: 10px; max-width: 78%; animation: fadeInUp 0.3s ease; }
+    .mensagem.usuario { flex-direction: row-reverse; align-self: flex-end; }
+    .mensagem-avatar {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 0.72rem;
+    }
+    .mensagem.ia .mensagem-avatar {
+      background: linear-gradient(135deg, #1576A8, #0D4F7C); color: white; font-weight: 700;
+    }
+    .mensagem.usuario .mensagem-avatar {
+      background: linear-gradient(135deg, #3DD68C, #1A8C75); color: white; font-weight: 700;
+    }
+    .mensagem-balao {
+      padding: 10px 13px; border-radius: 14px; font-size: 0.78rem;
+      line-height: 1.45; color: #0A2E4A;
+    }
+    .mensagem.ia .mensagem-balao {
+      background: white; border: 1px solid rgba(21,118,168,0.12);
+      border-radius: 4px 14px 14px 14px;
+    }
+    .mensagem.usuario .mensagem-balao {
+      background: linear-gradient(135deg, #1576A8, #0D4F7C);
+      color: white; border-radius: 14px 4px 14px 14px;
+    }
+    .mensagem-hora { font-size: 0.68rem; color: #B0C8D4; margin-top: 4px; text-align: right; }
+
+    /* Digitando */
+    .typing-indicator { display: flex; gap: 4px; padding: 10px 14px; }
+    .typing-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #1576A8;
+      animation: typing 1.4s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+
+    /* Input área */
+    .chat-input-area {
+      padding: 10px 14px; border-top: 1px solid rgba(21,118,168,0.08);
+      display: flex; gap: 10px; align-items: flex-end; background: white;
+      flex-shrink: 0;
+    }
+    .chat-textarea {
+      flex: 1; padding: 9px 12px; border-radius: 12px;
+      border: 1.5px solid rgba(21,118,168,0.18); font-family: 'Space Grotesk';
+      font-size: 0.78rem; color: #0A2E4A; background: #F8FBFC;
+      outline: none; resize: none; min-height: 38px; max-height: 82px; transition: all 0.2s;
+    }
+    .chat-textarea:focus { border-color: #1E9EBD; box-shadow: 0 0 0 3px rgba(30,158,189,0.10); background: white; }
+    .btn-enviar-chat {
+      width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+      background: linear-gradient(135deg, #1576A8, #0D4F7C);
+      border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s; box-shadow: 0 4px 12px rgba(21,118,168,0.3);
+    }
+    .btn-enviar-chat:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(21,118,168,0.4); }
+    .btn-enviar-chat:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-enviar-chat svg { width: 18px; height: 18px; fill: white; }
+
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulsar { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* Dados do sensor no painel */
+    .dado-sensor-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 3px 0; border-bottom: 1px solid rgba(21,118,168,0.06); font-size: 0.68rem;
+    }
+    .dado-sensor-row:last-child { border-bottom: none; }
+    .dado-label { color: #6B8A9A; font-weight: 500; }
+    .dado-valor { font-weight: 700; color: #1576A8; font-family: 'Outfit'; }
+
+    @media(max-height:720px) {
+      .status-ia-desc, .status-badge { display: none; }
+      .status-ia { padding: 9px; }
+      .sugestao-btn { padding: 4px 7px; font-size: 0.62rem; }
+      .dado-sensor-row { padding: 2px 0; font-size: 0.64rem; }
+      .mensagem-balao { font-size: 0.74rem; line-height: 1.35; }
+    }
+
+    @media(max-width:1100px) {
+      .ia-layout { grid-template-columns: 245px minmax(0, 1fr); gap: 10px; }
+      .mensagem { max-width: 88%; }
+    }
+
+    @media(max-width:900px) {
+      body { overflow: auto; }
+      .conteudo-principal, #conteudo-pagina, .pagina-conteudo { height: auto; overflow: visible; }
+      .ia-layout { grid-template-columns: 1fr; height: auto; }
+      .ia-painel-lateral { overflow: visible; }
+      .ia-chat { min-height: 560px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="conteudo-pagina">
+    <div class="pagina-conteudo">
+      <div class="ia-page-header">
+        <h1 class="pagina-titulo">Assistente Gemini</h1>
+        <p class="pagina-descricao">Converse com a IA sobre ar, saúde ambiental, água, solo, escoamento e riscos locais com base nas medições do ArIA</p>
+      </div>
+
+      <div class="ia-layout">
+
+        <!-- Painel lateral -->
+        <div class="ia-painel-lateral">
+
+          <!-- Status da IA -->
+          <div class="status-ia">
+            <div class="status-ia-icon">
+              <img src="assets/icons/mycollection/png/045-ai-technology.png" alt="Gemini IA" />
+            </div>
+            <div class="status-ia-nome">Gemini no ArIA</div>
+            <div class="status-ia-desc">Assistente especializado em dados e riscos ambientais</div>
+            <div>
+              <span class="status-badge">
+                <span class="status-dot"></span>
+                Online
+              </span>
+            </div>
+          </div>
+
+          <!-- Dados atuais dos sensores -->
+          <div class="card ia-card">
+            <div class="card-titulo" style="margin-bottom:12px;">Dados em Tempo Real</div>
+            <div id="dadosSensoresIA">
+              <div class="dado-sensor-row">
+                <span class="dado-label">CO₂</span>
+                <span class="dado-valor" id="ia-co2">-- ppm</span>
+              </div>
+              <div class="dado-sensor-row">
+                <span class="dado-label">PM2.5</span>
+                <span class="dado-valor" id="ia-pm25">-- μg/m³</span>
+              </div>
+              <div class="dado-sensor-row">
+                <span class="dado-label">PM10</span>
+                <span class="dado-valor" id="ia-pm10">-- μg/m³</span>
+              </div>
+              <div class="dado-sensor-row">
+                <span class="dado-label">CO</span>
+                <span class="dado-valor" id="ia-co">-- mg/m³</span>
+              </div>
+              <div class="dado-sensor-row">
+                <span class="dado-label">Temperatura</span>
+                <span class="dado-valor" id="ia-temp">-- °C</span>
+              </div>
+              <div class="dado-sensor-row">
+                <span class="dado-label">Umidade</span>
+                <span class="dado-valor" id="ia-umidade">-- %</span>
+              </div>
+              <div class="dado-sensor-row">
+                <span class="dado-label">IQA</span>
+                <span class="dado-valor" id="ia-iqa">--</span>
+              </div>
+              <div class="dado-sensor-row">
+                <span class="dado-label">Solo</span>
+                <span class="dado-valor" id="ia-solo">Sem sensor</span>
+              </div>
+              <div class="dado-sensor-row">
+                <span class="dado-label">Água</span>
+                <span class="dado-valor" id="ia-agua">Sem sensor</span>
+              </div>
+              <div class="dado-sensor-row" style="border-bottom:none;">
+                <span class="dado-label">Drenagem</span>
+                <span class="dado-valor" id="ia-drenagem">Sem sensor</span>
+              </div>
+            </div>
+            <button onclick="carregarDados()" style="width:100%;margin-top:6px;padding:5px;background:rgba(21,118,168,0.08);border:1px solid rgba(21,118,168,0.15);border-radius:8px;font-size:0.66rem;font-weight:600;color:#1576A8;cursor:pointer;font-family:'Space Grotesk';">
+              Atualizar
+            </button>
+          </div>
+
+          <!-- Sugestões -->
+          <div class="card ia-card">
+            <div class="card-titulo" style="margin-bottom:10px;">Perguntas Sugeridas</div>
+            <div class="sugestoes-lista">
+              <button class="sugestao-btn" onclick="enviarSugestao(this.textContent)">
+                Como está a qualidade do ar agora?
+              </button>
+              <button class="sugestao-btn" onclick="enviarSugestao(this.textContent)">
+                Há algum risco para a saúde hoje?
+              </button>
+              <button class="sugestao-btn" onclick="enviarSugestao(this.textContent)">
+                Que doenças posso desenvolver com esse ar?
+              </button>
+              <button class="sugestao-btn" onclick="enviarSugestao(this.textContent)">
+                Qual a tendência para as próximas horas?
+              </button>
+              <button class="sugestao-btn" onclick="enviarSugestao(this.textContent)">
+                Como temperatura e umidade influenciam o ar hoje?
+              </button>
+              <button class="sugestao-btn" onclick="enviarSugestao(this.textContent)">
+                Há risco de inundação ou problemas de escoamento?
+              </button>
+              <button class="sugestao-btn" onclick="enviarSugestao(this.textContent)">
+                Quais agentes podem contaminar a água?
+              </button>
+              <button class="sugestao-btn" onclick="enviarSugestao(this.textContent)">
+                Preciso usar máscara hoje?
+              </button>
+              <button class="sugestao-btn" onclick="enviarSugestao(this.textContent)">
+                Dicas para melhorar a qualidade do ar?
+              </button>
+            </div>
+          </div>
+
+          <!-- Info sobre a IA -->
+          <div class="info-assistente" style="background:rgba(21,118,168,0.05);border-radius:12px;padding:14px;border:1px solid rgba(21,118,168,0.10);">
+            <div style="font-size:0.75rem;color:#8AAAB8;font-weight:600;text-transform:uppercase;letter-spacing:0.7px;margin-bottom:6px;">Sobre o Assistente</div>
+            <p style="font-size:0.75rem;color:#6B8A9A;line-height:1.6;">
+              A IA do ArIA é alimentada pelo <strong style="color:#1576A8;">Gemini Flash</strong>, especializado em análise ambiental. Ela usa os parâmetros de sensores disponíveis e responde apenas sobre temas ligados ao ar, saúde ambiental, água, solo, drenagem, escoamento e riscos locais.
+            </p>
+          </div>
+        </div>
+
+        <!-- Área de chat -->
+        <div class="ia-chat">
+          <div class="chat-header">
+            <div>
+              <div class="chat-titulo"><img src="assets/icons/mycollection/png/045-ai-technology.png" alt="Gemini IA" class="titulo-icone" /> Chat com Gemini</div>
+              <div class="chat-subtitulo">Powered by Gemini Flash</div>
+            </div>
+            <button class="btn-limpar" onclick="limparChat()">Limpar</button>
+          </div>
+
+          <div class="chat-mensagens" id="chatMensagens">
+            <!-- Mensagem de boas-vindas -->
+            <div class="mensagem ia">
+              <div class="mensagem-avatar">IA</div>
+              <div>
+                <div class="mensagem-balao">
+                  Olá! Sou o assistente Gemini do <strong>ArIA</strong>. Posso responder sobre qualidade do ar, saúde ambiental, água contaminada, inundação, escoamento, solo e recomendações com base nas medições disponíveis. Como posso ajudar?
+                </div>
+                <div class="mensagem-hora" id="hora-boas-vindas"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-input-area">
+            <textarea
+              class="chat-textarea"
+              id="chatInput"
+              placeholder="Pergunte sobre ar, doenças, água contaminada, inundação, escoamento, solo ou riscos ambientais..."
+              rows="1"
+              onkeydown="verificarEnter(event)"
+              oninput="ajustarAltura(this)"
+            ></textarea>
+            <button class="btn-enviar-chat" id="btnEnviar" onclick="enviarMensagem()" title="Enviar mensagem">
+              <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="js/layout.js"></script>
+  <script>
+    // ============================================================
+    // VARIÁVEIS GLOBAIS
+    // ============================================================
+    let historicoChatIA = []; // Histórico de mensagens para enviar à API
+    let dadosAtualSensor = {}; // Dados atuais dos sensores
+    let parametrosAmbientaisAtuais = null; // Contexto estruturado enviado ao Gemini
+
+    const RESPOSTA_FORA_DO_ESCOPO =
+      'Posso ajudar apenas com assuntos relacionados ao monitoramento ambiental do ArIA: qualidade do ar, clima local, solo, água, inundação, escoamento, contaminação, riscos à saúde e recomendações ambientais.';
+
+    const RESPOSTA_SAUDACAO =
+      'Bom dia! Sou o assistente Gemini do ArIA. Posso te ajudar com qualidade do ar, riscos à saúde, doenças relacionadas à poluição, água contaminada, inundação, escoamento, solo e outros temas ambientais. O que você gostaria de analisar agora?';
+
+    const PALAVRAS_CHAVE_AMBIENTAIS = [
+      'ar', 'qualidade', 'iqa', 'poluição', 'poluicao', 'poluente', 'pm2.5', 'pm25',
+      'pm10', 'co2', 'co', 'carbono', 'sensor', 'sensores', 'medição', 'medicoes',
+      'temperatura', 'umidade', 'clima', 'tempo', 'chuva', 'vento', 'calor',
+      'solo', 'terra', 'saúde', 'saude', 'asma', 'respirar', 'máscara', 'mascara',
+      'risco', 'alerta', 'ambiental', 'camaçari', 'camacari', 'indústria', 'industria',
+      'doença', 'doencas', 'doenças', 'bronquite', 'rinite', 'alergia', 'sinusite',
+      'irritação', 'pulmão', 'cardíaco', 'cardiovascular', 'água', 'agua',
+      'contaminada', 'contaminação', 'contaminacao', 'agente', 'agentes',
+      'contaminante', 'contaminantes', 'bactéria', 'bacteria', 'vírus', 'virus',
+      'protozoário', 'protozoario', 'parasita', 'coliformes', 'esgoto',
+      'saneamento', 'drenagem', 'escoamento', 'inundação', 'inundacao',
+      'alagamento', 'enchente', 'lixo', 'resíduo', 'residuo'
+    ];
+
+    // ============================================================
+    // INICIALIZAÇÃO
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      inicializarLayout('Assistente Gemini', 'ia.html');
+      document.getElementById('hora-boas-vindas').textContent = formatarDataHora(new Date());
+      carregarDados();
+    });
+
+    // ============================================================
+    // CARREGAR DADOS DOS SENSORES
+    // ============================================================
+    async function carregarDados() {
+      const parametrosDoDashboard = carregarParametrosDashboard();
+      if (parametrosDoDashboard) {
+        parametrosAmbientaisAtuais = parametrosDoDashboard;
+        dadosAtualSensor = dadosDeParametros(parametrosDoDashboard);
+        atualizarPainelSensores();
+        return;
+      }
+
+      try {
+        // Tenta buscar dados reais do backend
+        const resp = await fetchAPI('/sensores/atual');
+        if (resp && resp.dados) {
+          dadosAtualSensor = resp.dados;
+        } else {
+          throw new Error('Sem dados');
+        }
+      } catch {
+        // Fallback com dados demo
+        dadosAtualSensor = {
+          co2:     (Math.random() * 200 + 400).toFixed(0),
+          pm25:    (Math.random() * 20 + 5).toFixed(1),
+          pm10:    (Math.random() * 30 + 10).toFixed(1),
+          co:      (Math.random() * 2 + 0.5).toFixed(2),
+          temp:    (Math.random() * 10 + 24).toFixed(1),
+          umidade: (Math.random() * 30 + 55).toFixed(0),
+          iqa:     Math.floor(Math.random() * 60 + 20)
+        };
+      }
+
+      parametrosAmbientaisAtuais = montarParametrosAmbientais();
+      atualizarPainelSensores();
+    }
+
+    function atualizarPainelSensores() {
+      document.getElementById('ia-co2').textContent    = dadosAtualSensor.co2 + ' ppm';
+      document.getElementById('ia-pm25').textContent   = dadosAtualSensor.pm25 + ' μg/m³';
+      document.getElementById('ia-pm10').textContent   = dadosAtualSensor.pm10 + ' μg/m³';
+      document.getElementById('ia-co').textContent     = dadosAtualSensor.co + ' mg/m³';
+      document.getElementById('ia-temp').textContent   = dadosAtualSensor.temp + ' °C';
+      document.getElementById('ia-umidade').textContent = dadosAtualSensor.umidade + '%';
+
+      const iqa = parseInt(dadosAtualSensor.iqa);
+      const elIqa = document.getElementById('ia-iqa');
+      if (Number.isNaN(iqa)) {
+        elIqa.textContent = '--';
+        elIqa.style.color = '#1576A8';
+      } else {
+        elIqa.textContent = iqa + ' (' + labelQualidade(iqa) + ')';
+        elIqa.style.color = iqa <= 40 ? '#3DD68C' : iqa <= 80 ? '#F5C842' : '#F56442';
+      }
+
+      const solo = parametrosAmbientaisAtuais?.solo;
+      document.getElementById('ia-solo').textContent = solo?.disponivel ? 'Disponível' : 'Sem sensor';
+
+      const agua = parametrosAmbientaisAtuais?.agua;
+      const drenagem = parametrosAmbientaisAtuais?.drenagem;
+      document.getElementById('ia-agua').textContent = agua?.disponivel ? 'Disponível' : 'Sem sensor';
+      document.getElementById('ia-drenagem').textContent = drenagem?.disponivel ? 'Disponível' : 'Sem sensor';
+    }
+
+    function carregarParametrosDashboard() {
+      const raw = sessionStorage.getItem('aria_parametros_ambientais');
+      if (!raw) return null;
+
+      try {
+        sessionStorage.removeItem('aria_parametros_ambientais');
+        return JSON.parse(raw);
+      } catch {
+        return null;
+      }
+    }
+
+    function dadosDeParametros(parametros) {
+      const ar = parametros.qualidadeAr || {};
+      const tempo = parametros.tempo || {};
+
+      return {
+        co2: valorParametro(ar.co2),
+        pm25: valorParametro(ar.pm25),
+        pm10: valorParametro(ar.pm10),
+        co: valorParametro(ar.co),
+        temp: valorParametro(tempo.temperatura),
+        umidade: valorParametro(tempo.umidade),
+        iqa: valorParametro(ar.iqa)
+      };
+    }
+
+    function montarParametrosAmbientais() {
+      const iqa = parseInt(dadosAtualSensor.iqa);
+
+      return {
+        origem: 'Tela de interação Gemini - sensores ArIA em tempo real',
+        local: 'Camaçari/BA',
+        dataHora: new Date().toLocaleString('pt-BR'),
+        qualidadeAr: {
+          co2: { valor: numeroOuNulo(dadosAtualSensor.co2), unidade: 'ppm', status: statusCO2(dadosAtualSensor.co2) },
+          pm25: { valor: numeroOuNulo(dadosAtualSensor.pm25), unidade: 'μg/m³', status: statusPM25(dadosAtualSensor.pm25) },
+          pm10: { valor: numeroOuNulo(dadosAtualSensor.pm10), unidade: 'μg/m³' },
+          co: { valor: numeroOuNulo(dadosAtualSensor.co), unidade: 'mg/m³' },
+          iqa: { valor: Number.isNaN(iqa) ? null : iqa, unidade: 'índice' },
+          classificacaoIQA: labelQualidade(Number.isNaN(iqa) ? 0 : iqa)
+        },
+        tempo: {
+          temperatura: { valor: numeroOuNulo(dadosAtualSensor.temp), unidade: '°C' },
+          umidade: { valor: numeroOuNulo(dadosAtualSensor.umidade), unidade: '%' },
+          observacao: 'Temperatura e umidade são medições locais dos sensores ArIA; não são previsão meteorológica.'
+        },
+        solo: {
+          disponivel: false,
+          observacao: 'Não há sensores de solo cadastrados nesta versão. O Gemini deve informar essa limitação se o usuário perguntar sobre solo.'
+        },
+        agua: {
+          disponivel: false,
+          observacao: 'Não há sensores de qualidade da água cadastrados nesta versão. O Gemini deve informar essa limitação se o usuário perguntar sobre água contaminada.',
+          agentesAtencao: 'Coliformes, bactérias, vírus, protozoários, parasitas, metais pesados e resíduos químicos podem ser agentes de risco, mas exigem análise específica da água.'
+        },
+        drenagem: {
+          disponivel: false,
+          observacao: 'Não há sensores de chuva, nível de água, inundação ou escoamento cadastrados nesta versão. O Gemini deve avaliar apenas com o contexto disponível e informar a limitação.'
+        },
+        escopoPermitido: [
+          'qualidade do ar',
+          'poluentes e IQA',
+          'sensores e medições',
+          'temperatura e umidade',
+          'clima local medido',
+          'solo quando houver dados',
+          'água contaminada e agentes de risco quando houver dados',
+          'inundação, drenagem e escoamento quando houver dados',
+          'riscos à saúde ambiental',
+          'doenças e sintomas relacionados à exposição ambiental',
+          'recomendações de proteção'
+        ]
+      };
+    }
+
+    function formatarContextoAmbiental(parametros) {
+      const ar = parametros.qualidadeAr;
+      const tempo = parametros.tempo;
+      const agua = parametros.agua || {};
+      const drenagem = parametros.drenagem || {};
+
+      return `
+Parâmetros ambientais atuais do ArIA em ${parametros.local}:
+- Origem: ${parametros.origem}
+- Data/Hora: ${parametros.dataHora}
+- CO₂: ${formatarParametro(ar.co2)}
+- PM2.5: ${formatarParametro(ar.pm25)}
+- PM10: ${formatarParametro(ar.pm10)}
+- CO: ${formatarParametro(ar.co)}
+- IQA: ${formatarParametro(ar.iqa)} (${ar.classificacaoIQA})
+- Temperatura: ${formatarParametro(tempo.temperatura)}
+- Umidade: ${formatarParametro(tempo.umidade)}
+- Solo: ${parametros.solo.disponivel ? 'dados disponíveis' : parametros.solo.observacao}
+- Água: ${agua.disponivel ? 'dados disponíveis' : agua.observacao}
+- Agentes de atenção na água: ${agua.agentesAtencao || 'indisponível'}
+- Drenagem/escoamento/inundação: ${drenagem.disponivel ? 'dados disponíveis' : drenagem.observacao}
+- Escopo permitido: ${parametros.escopoPermitido.join(', ')}
+      `.trim();
+    }
+
+    function valorParametro(parametro) {
+      return parametro?.valor ?? parametro ?? '--';
+    }
+
+    function formatarParametro(parametro) {
+      if (!parametro || parametro.valor === null || parametro.valor === undefined) return 'indisponível';
+      return `${parametro.valor} ${parametro.unidade || ''}${parametro.status ? ` (${parametro.status})` : ''}`.trim();
+    }
+
+    function numeroOuNulo(valor) {
+      const numero = parseFloat(String(valor ?? '').replace(',', '.'));
+      return Number.isNaN(numero) ? null : numero;
+    }
+
+    function statusPM25(valor) {
+      const numero = numeroOuNulo(valor);
+      if (numero === null) return 'indisponível';
+      if (numero <= 12) return 'bom';
+      if (numero <= 35) return 'atenção';
+      return 'elevado';
+    }
+
+    function statusCO2(valor) {
+      const numero = numeroOuNulo(valor);
+      if (numero === null) return 'indisponível';
+      if (numero <= 600) return 'normal';
+      if (numero <= 1000) return 'atenção';
+      return 'elevado';
+    }
+
+    // ============================================================
+    // ENVIAR MENSAGEM
+    // ============================================================
+    async function enviarMensagem() {
+      const input = document.getElementById('chatInput');
+      const texto = input.value.trim();
+      if (!texto) return;
+
+      // Exibe mensagem do usuário
+      adicionarMensagem('usuario', texto);
+      input.value = '';
+      ajustarAltura(input);
+
+      if (ehSaudacao(texto)) {
+        adicionarMensagem('ia', RESPOSTA_SAUDACAO);
+        return;
+      }
+
+      if (!perguntaAmbientalPermitida(texto)) {
+        adicionarMensagem('ia', RESPOSTA_FORA_DO_ESCOPO);
+        return;
+      }
+
+      // Desabilita botão e mostra digitando...
+      document.getElementById('btnEnviar').disabled = true;
+      const idDigitando = mostrarDigitando();
+
+      try {
+        // Monta contexto estruturado com dados dos sensores para a IA
+        parametrosAmbientaisAtuais = parametrosAmbientaisAtuais || montarParametrosAmbientais();
+        parametrosAmbientaisAtuais.dataHora = new Date().toLocaleString('pt-BR');
+        const contextoSensor = formatarContextoAmbiental(parametrosAmbientaisAtuais);
+
+        // Adiciona ao histórico
+        historicoChatIA.push({ role: 'user', content: texto });
+
+        // Chama a API Gemini Flash via backend
+        let resposta;
+        try {
+          const r = await fetchAPI('/ia/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              mensagem: texto,
+              contexto: contextoSensor,
+              parametros: parametrosAmbientaisAtuais,
+              historico: historicoChatIA.slice(-10) // últimas 10 mensagens
+            })
+          });
+          if (r?.resposta) {
+            resposta = r.resposta;
+          } else {
+            throw new Error(r?.erro || 'Resposta inválida do serviço Gemini.');
+          }
+        } catch (erroApi) {
+          resposta = `⚠️ Não consegui consultar o Gemini agora: ${erroApi.message || 'serviço indisponível'}.`;
+        }
+
+        // Adiciona resposta ao histórico
+        historicoChatIA.push({ role: 'assistant', content: resposta });
+
+        // Remove indicador de digitando e exibe resposta
+        removerDigitando(idDigitando);
+        adicionarMensagem('ia', resposta);
+
+      } catch (err) {
+        removerDigitando(idDigitando);
+        adicionarMensagem('ia', '⚠️ Ocorreu um erro ao processar sua pergunta. Verifique a conexão e tente novamente.');
+        console.error('Erro IA:', err);
+      }
+
+      document.getElementById('btnEnviar').disabled = false;
+    }
+
+    // ============================================================
+    // RESPOSTA LOCAL (quando a API não está disponível)
+    // ============================================================
+    function gerarRespostaLocal(pergunta) {
+      if (!perguntaAmbientalPermitida(pergunta)) return RESPOSTA_FORA_DO_ESCOPO;
+
+      const perguntaNormalizada = normalizarTexto(pergunta);
+      const iqa = parseInt(dadosAtualSensor.iqa) || 45;
+      const pm25 = parseFloat(dadosAtualSensor.pm25) || 12;
+      const qualidade = labelQualidade(iqa);
+
+      if (perguntaNormalizada.includes('doenca') || perguntaNormalizada.includes('doencas') || perguntaNormalizada.includes('saude')) {
+        return `Com base nos dados disponíveis do ArIA, o IQA está em **${iqa} (${qualidade})** e o PM2.5 está em **${dadosAtualSensor.pm25} μg/m³**.
+
+Exposição frequente a material particulado e poluentes pode piorar ou favorecer sintomas respiratórios, como rinite, sinusite, crises de asma, bronquite, irritação nos olhos e garganta, além de aumentar risco para pessoas com doenças cardíacas ou pulmonares.
+
+O ArIA não faz diagnóstico médico. Se houver falta de ar, chiado, dor no peito ou sintomas persistentes, procure atendimento de saúde.`;
+      }
+
+      if (perguntaNormalizada.includes('agua') || perguntaNormalizada.includes('contamin')) {
+        return `O ArIA ainda não possui sensores de qualidade da água nesta versão, então não consigo confirmar contaminação pela medição atual.
+
+Em situações de água contaminada, os principais agentes de atenção podem incluir **coliformes, bactérias, vírus, protozoários, parasitas, metais pesados e resíduos químicos**. Para confirmar, é necessária análise laboratorial da água.
+
+Como medida preventiva, evite consumir água com cheiro, cor, gosto estranho ou contato com esgoto/lixo, e use apenas água tratada, fervida ou filtrada quando houver suspeita.`;
+      }
+
+      if (perguntaNormalizada.includes('inund') || perguntaNormalizada.includes('alag') || perguntaNormalizada.includes('enchente') || perguntaNormalizada.includes('escoamento') || perguntaNormalizada.includes('drenagem')) {
+        return `O ArIA ainda não possui sensores de chuva, nível de água, drenagem ou escoamento nesta versão, então não consigo confirmar risco de inundação em tempo real.
+
+Com os dados disponíveis, posso observar temperatura (**${dadosAtualSensor.temp}°C**) e umidade (**${dadosAtualSensor.umidade}%**) como contexto ambiental local, mas a avaliação de alagamento depende de chuva, topografia, bocas de lobo, drenagem urbana e nível dos rios/canais.
+
+Evite contato com água de enchente, pois pode carregar esgoto, lixo, produtos químicos e agentes infecciosos.`;
+      }
+
+      const respostas = {
+        default: `Com base nos dados atuais dos sensores ArIA em Camaçari:
+
+🌡️ **IQA: ${iqa} (${qualidade})**
+
+📊 Principais indicadores:
+- PM2.5: ${dadosAtualSensor.pm25} μg/m³ ${pm25 <= 12 ? '✅ dentro do limite' : '⚠️ acima do recomendado'}
+- CO₂: ${dadosAtualSensor.co2} ppm
+- Temperatura: ${dadosAtualSensor.temp}°C · Umidade: ${dadosAtualSensor.umidade}%
+
+${iqa <= 40 ? '✅ A qualidade do ar está boa. Condições seguras para atividades ao ar livre.' :
+  iqa <= 80 ? '⚠️ Qualidade moderada. Grupos sensíveis (crianças, idosos, asmáticos) devem evitar esforço físico intenso ao ar livre.' :
+  '🚨 Qualidade ruim. Recomenda-se evitar atividades ao ar livre e manter ambientes ventilados com ar filtrado.'}
+
+ℹ️ *Dados atualizados em ${new Date().toLocaleTimeString('pt-BR')}*`
+      };
+
+      return respostas.default;
+    }
+
+    function perguntaAmbientalPermitida(texto) {
+      const normalizado = normalizarTexto(texto);
+      if (!normalizado) return false;
+      if (ehSaudacao(texto)) return true;
+
+      return PALAVRAS_CHAVE_AMBIENTAIS.some((palavra) => contemPalavraChave(normalizado, palavra));
+    }
+
+    function normalizarTexto(texto) {
+      return String(texto)
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    }
+
+    function ehSaudacao(texto) {
+      const semPontuacao = normalizarTexto(texto).replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!semPontuacao) return false;
+
+      const saudacoes = [
+        'oi',
+        'ola',
+        'bom dia',
+        'boa tarde',
+        'boa noite',
+        'tudo bem',
+        'como vai'
+      ];
+
+      return saudacoes.some((saudacao) =>
+        semPontuacao === saudacao ||
+        semPontuacao.startsWith(`${saudacao} `) ||
+        semPontuacao.includes(` ${saudacao} `)
+      );
+    }
+
+    function contemPalavraChave(textoNormalizado, palavra) {
+      const chave = normalizarTexto(palavra);
+      if (chave.length <= 3 || chave.includes('.')) {
+        return new RegExp(`(^|\\s)${escaparRegex(chave)}($|\\s|[?!.:,;])`).test(textoNormalizado);
+      }
+      return textoNormalizado.includes(chave);
+    }
+
+    function escaparRegex(valor) {
+      return valor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // ============================================================
+    // HELPERS DE CHAT
+    // ============================================================
+
+    // Adiciona mensagem na tela
+    function adicionarMensagem(tipo, conteudo) {
+      const container = document.getElementById('chatMensagens');
+      const div = document.createElement('div');
+      div.className = `mensagem ${tipo}`;
+
+      const avatarTexto = tipo === 'ia' ? 'IA' : (
+        (localStorage.getItem('nomeUsuario') || 'U').charAt(0).toUpperCase()
+      );
+
+      // Converte markdown básico para HTML
+      const html = converterMarkdown(conteudo);
+
+      div.innerHTML = `
+        <div class="mensagem-avatar">${avatarTexto}</div>
+        <div>
+          <div class="mensagem-balao">${html}</div>
+          <div class="mensagem-hora">${formatarDataHora(new Date())}</div>
+        </div>
+      `;
+
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // Converte markdown simples para HTML
+    function converterMarkdown(texto) {
+      return texto
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/\n\n/g, '<br/><br/>')
+        .replace(/\n/g, '<br/>')
+        .replace(/- (.*?)(?=\n|$)/g, '<li>$1</li>')
+        .replace(/(<li>.*<\/li>)/gs, '<ul style="margin:6px 0 6px 16px;">$1</ul>');
+    }
+
+    // Mostra indicador de digitando
+    function mostrarDigitando() {
+      const container = document.getElementById('chatMensagens');
+      const div = document.createElement('div');
+      const id = 'typing-' + Date.now();
+      div.id = id;
+      div.className = 'mensagem ia';
+      div.innerHTML = `
+        <div class="mensagem-avatar">IA</div>
+        <div>
+          <div class="mensagem-balao" style="padding:10px 16px;">
+            <div class="typing-indicator">
+              <div class="typing-dot"></div>
+              <div class="typing-dot"></div>
+              <div class="typing-dot"></div>
+            </div>
+          </div>
+        </div>
+      `;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+      return id;
+    }
+
+    // Remove indicador de digitando
+    function removerDigitando(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    // Limpa histórico do chat
+    function limparChat() {
+      historicoChatIA = [];
+      const container = document.getElementById('chatMensagens');
+      container.innerHTML = '';
+      adicionarMensagem('ia', 'Chat reiniciado. Como posso ajudar? 🌿');
+    }
+
+    // Envia sugestão ao clicar
+    function enviarSugestao(texto) {
+      document.getElementById('chatInput').value = texto;
+      enviarMensagem();
+    }
+
+    // Enter envia (Shift+Enter = nova linha)
+    function verificarEnter(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        enviarMensagem();
+      }
+    }
+
+    // Ajusta altura do textarea automaticamente
+    function ajustarAltura(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+    }
+  </script>
+</body>
+</html>

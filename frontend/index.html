@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArIA – Monitoramento Inteligente do Ar | Login</title>
+  <meta name="description" content="Plataforma de monitoramento da qualidade do ar em Camaçari/BA" />
+
+  <!-- Fontes -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Variáveis da paleta ArIA ── */
+    :root {
+      --verde-limao:  #3DD68C;
+      --verde-medio:  #2AAF7A;
+      --teal:         #1A8C75;
+      --azul-claro:   #1E9EBD;
+      --azul-medio:   #1576A8;
+      --azul-escuro:  #0D4F7C;
+      --azul-marinho: #0A2E4A;
+      --grad-logo: linear-gradient(135deg, #3DD68C 0%, #1A8C75 35%, #1576A8 65%, #0D4F7C 100%);
+      --grad-logo-h: linear-gradient(90deg, #3DD68C 0%, #1576A8 100%);
+      --borda: rgba(21,118,168,0.18);
+      --transicao: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      background: var(--azul-marinho);
+      overflow: hidden;
+    }
+
+    /* ── Painel esquerdo – visual ── */
+    .painel-visual {
+      flex: 1;
+      background: url('assets/images/backgroundArIA.png') center/cover no-repeat;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 48px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .painel-visual::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(135deg, rgba(61,214,140,0.15) 0%, rgba(26,140,117,0.10) 35%, rgba(21,118,168,0.15) 65%, rgba(10,46,74,0.20) 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Círculos decorativos de fundo */
+    .painel-visual::after {
+      content: '';
+      position: absolute;
+      width: 350px;
+      height: 350px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.10);
+      bottom: -80px;
+      right: -80px;
+      pointer-events: none;
+    }
+
+    .circulo-deco {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.06);
+      pointer-events: none;
+    }
+    .circulo-deco-1 { width: 200px; height: 200px; bottom: 20%; left: -60px; }
+    .circulo-deco-2 { width: 120px; height: 120px; top: 25%; right: -30px; }
+
+    .logo-wrapper {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      animation: entrarLogo 0.8s ease;
+    }
+
+    @keyframes entrarLogo {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .logo-img {
+      width: 170px;
+      height: 170px;
+      border-radius: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 32px rgba(0,0,0,0.40));
+      background: transparent;
+    }
+    
+    .logo-circle {
+      position: absolute;
+      width: 180x;
+      height: 180px;
+      border-radius: 50%;
+      background: transparent;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.30);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .logo-nome {
+      font-family: 'Outfit', sans-serif;
+      font-size: 4rem;
+      font-weight: 800;
+      color: var(--azul-escuro);
+      letter-spacing: -2px;
+      line-height: 1;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+
+    .logo-subtitulo {
+      font-size: 0.85rem;
+      color: var(--azul-escuro);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      font-weight: 400;
+    }
+
+    /* Estatísticas visuais */
+    .visual-stats {
+      display: flex;
+      gap: 28px;
+      margin-top: 52px;
+      z-index: 2;
+      position: relative;
+    }
+
+    .stat-item {
+      text-align: center;
+      background: rgba(255,255,255,0.12);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.20);
+      border-radius: 14px;
+      padding: 16px 22px;
+    }
+
+    .stat-item img {
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.2));
+    }
+
+    .stat-valor {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #008080;
+    }
+
+    .stat-label {
+      font-size: 0.70rem;
+      color: #008080;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-top: 2px;
+    }
+
+    .visual-descricao {
+      z-index: 2;
+      position: relative;
+      max-width: 380px;
+      text-align: center;
+      color: var(--azul-escuro);
+      font-size: 0.92rem;
+      line-height: 1.65;
+      margin-top: 32px;
+    }
+
+    /* ── Painel direito – formulário ── */
+    .painel-form {
+      width: 480px;
+      background: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 64px 48px;
+      position: relative;
+      animation: entrarForm 0.6s ease;
+    }
+
+    @keyframes entrarForm {
+      from { opacity: 0; transform: translateX(30px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .form-topo {
+      margin-bottom: 36px;
+    }
+
+    .form-bem-vindo {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #0A2E4A;
+      margin-bottom: 6px;
+    }
+
+    .form-descricao {
+      font-size: 0.88rem;
+      color: #8AAAB8;
+    }
+
+    .form-grupo {
+      margin-bottom: 18px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.80rem;
+      font-weight: 500;
+      color: #4A6B7C;
+      margin-bottom: 6px;
+      letter-spacing: 0.3px;
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    .input-icone {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      opacity: 0.40;
+      pointer-events: none;
+      object-fit: contain;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 12px 16px 12px 44px;
+      border: 1.5px solid rgba(21,118,168,0.18);
+      border-radius: 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.90rem;
+      color: #0A2E4A;
+      background: white;
+      transition: var(--transicao);
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--azul-claro);
+      box-shadow: 0 0 0 3px rgba(30,158,189,0.12);
+    }
+
+    /* Seletor de perfil */
+    .seletor-perfil {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .perfil-opcao {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1.5px solid var(--borda);
+      border-radius: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transicao);
+      font-size: 0.82rem;
+      color: #8AAAB8;
+      font-weight: 500;
+    }
+
+    .perfil-opcao.selecionado,
+    .perfil-opcao:hover {
+      border-color: var(--azul-claro);
+      background: rgba(30,158,189,0.06);
+      color: var(--azul-medio);
+    }
+
+    .perfil-opcao.selecionado {
+      border-color: var(--azul-medio);
+      background: linear-gradient(135deg, rgba(61,214,140,0.08), rgba(21,118,168,0.08));
+      color: var(--azul-escuro);
+    }
+
+    /* Checkbox lembrar */
+    .form-lembrar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      font-size: 0.82rem;
+    }
+
+    .checkbox-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: #4A6B7C;
+    }
+
+    .checkbox-wrapper input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--azul-medio);
+    }
+
+    .link-esqueceu {
+      color: var(--azul-claro);
+      text-decoration: none;
+      font-size: 0.82rem;
+      transition: var(--transicao);
+    }
+
+    .link-esqueceu:hover { color: var(--azul-escuro); }
+
+    /* Botão principal */
+    .btn-entrar {
+      width: 100%;
+      padding: 13px;
+      background: var(--grad-logo);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transicao);
+      box-shadow: 0 4px 18px rgba(21,118,168,0.30);
+      letter-spacing: 0.3px;
+    }
+
+    .btn-entrar:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(21,118,168,0.40);
+    }
+
+    .btn-entrar:active { transform: translateY(0); }
+
+    .form-rodape {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 0.84rem;
+      color: #8AAAB8;
+    }
+
+    .form-rodape a {
+      color: var(--azul-claro);
+      text-decoration: none;
+      font-weight: 500;
+      transition: var(--transicao);
+    }
+
+    .form-rodape a:hover { color: var(--azul-escuro); }
+
+    /* Divisor */
+    .divisor {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0;
+      color: #C8D8E0;
+      font-size: 0.78rem;
+    }
+
+    .divisor::before,
+    .divisor::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #E8F0F3;
+    }
+
+    /* Acesso público */
+    .btn-publico {
+      width: 100%;
+      padding: 11px;
+      background: transparent;
+      color: var(--azul-medio);
+      border: 1.5px solid var(--borda);
+      border-radius: 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transicao);
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-publico:hover {
+      border-color: var(--azul-claro);
+      background: rgba(30,158,189,0.05);
+    }
+    
+    .btn-publico img {
+      filter: opacity(0.7);
+    }
+
+    /* Mensagem de erro */
+    .msg-erro {
+      background: rgba(232,93,74,0.08);
+      border: 1px solid rgba(232,93,74,0.25);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: #C0311E;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .msg-erro.visivel { display: block; animation: fadeInUp 0.3s ease; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsivo */
+    @media (max-width: 900px) {
+      .painel-visual { display: none; }
+      .painel-form   { width: 100%; padding: 48px 32px; }
+    }
+
+    @media (max-width: 480px) {
+      .painel-form { padding: 40px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ══ PAINEL VISUAL (esquerdo) ══ -->
+  <div class="painel-visual">
+    <div class="circulo-deco circulo-deco-1"></div>
+    <div class="circulo-deco circulo-deco-2"></div>
+
+    <div class="logo-wrapper">
+      <!-- Logo ArIA com círculo de sombra -->
+      <div style="position: relative; width: 160px; height: 160px; display: flex; align-items: center; justify-content: center;">
+        <div class="logo-circle"></div>
+        <img src="assets/images/logo.svg" alt="Logo ArIA" class="logo-img"
+             onerror="this.src='assets/images/logo.jpg'" />
+      </div>
+
+      <div>
+        <div class="logo-nome">ArIA</div>
+        <div class="logo-subtitulo">Monitoramento Inteligente do Ar</div>
+      </div>
+
+      <div class="visual-descricao">
+        Monitoramento em tempo real da qualidade do ar em Camaçari/BA,
+        com sensores IoT, inteligência artificial e dados ambientais integrados.
+      </div>
+
+      <!-- Métricas de destaque com ícones -->
+      <div class="visual-stats">
+        <div class="stat-item">
+          <img src="assets/icons/mycollection/png/031-sensor-ultrassonico.png" alt="Sensores" style="width: 50px; height: 50px; margin: 0 auto 8px; opacity: 0.9;">
+          <div class="stat-valor">5+</div>
+          <div class="stat-label">Sensores</div>
+        </div>
+        <div class="stat-item">
+          <img src="assets/icons/mycollection/png/022-sistema-de-monitoramento.png" alt="Monitoramento" style="width: 50px; height: 50px; margin: 0 auto 8px; opacity: 0.9;">
+          <div class="stat-valor">24/7</div>
+          <div class="stat-label">Monitoramento</div>
+        </div>
+        <div class="stat-item">
+          <img src="assets/icons/mycollection/png/046-iaPreditiva.png" alt="IA Preditiva" style="width: 50px; height: 50px; margin: 0 auto 8px; opacity: 0.9;">
+          <div class="stat-valor">IA</div>
+          <div class="stat-label">Preditiva</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PAINEL FORMULÁRIO (direito) ══ -->
+  <div class="painel-form">
+
+    <div class="form-topo">
+      <div class="form-bem-vindo">Bem-vindo de volta 👋</div>
+      <div class="form-descricao">Faça login para acessar o painel ArIA</div>
+    </div>
+
+    <!-- Seletor de tipo de perfil -->
+    <div style="margin-bottom:18px;">
+      <div class="form-label">Tipo de acesso</div>
+      <div class="seletor-perfil">
+        <div class="perfil-opcao selecionado" data-perfil="usuario" role="button" tabindex="0" style="display: flex; align-items: center; justify-content: center; gap: 6px;">
+          <img src="assets/icons/mycollection/png/029-usuario.png" alt="Usuário" style="width: 20px; height: 20px;">
+          <span>Usuário</span>
+        </div>
+        <div class="perfil-opcao" data-perfil="gestor" role="button" tabindex="0" style="display: flex; align-items: center; justify-content: center; gap: 6px;">
+          <img src="assets/icons/mycollection/png/030-estrategico.png" alt="Gestor" style="width: 20px; height: 20px;">
+          <span>Gestor</span>
+        </div>
+        <div class="perfil-opcao" data-perfil="admin" role="button" tabindex="0" style="display: flex; align-items: center; justify-content: center; gap: 6px;">
+          <img src="assets/icons/mycollection/png/006-apoio-suporte.png" alt="Admin" style="width: 20px; height: 20px;">
+          <span>Admin</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mensagem de erro -->
+    <div class="msg-erro" id="msgErro">
+      E-mail ou senha incorretos. Verifique e tente novamente.
+    </div>
+
+    <!-- Formulário de login -->
+    <form id="formLogin">
+      <input type="hidden" id="tipoPerfil" value="usuario" />
+
+      <div class="form-grupo">
+        <label class="form-label">E-mail</label>
+        <div class="input-wrapper">
+          <!-- Ícone: e-mail -->
+          <img src="assets/icons/mycollection/png/003-e-mail.png" alt="E-mail" class="input-icone" style="width: 18px; height: 18px; opacity: 0.4;">
+          <input
+            type="email"
+            class="form-input"
+            id="inputEmail"
+            placeholder="seu@email.com"
+            required
+            autocomplete="email"
+          />
+        </div>
+      </div>
+
+      <div class="form-grupo">
+        <label class="form-label">Senha</label>
+        <div class="input-wrapper">
+          <!-- Ícone: cadeado (usando ícone genérico de segurança) -->
+          <svg class="input-icone" viewBox="0 0 24 24" fill="none" stroke="#1576A8" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <input
+            type="password"
+            class="form-input"
+            id="inputSenha"
+            placeholder="••••••••"
+            required
+            autocomplete="current-password"
+          />
+        </div>
+      </div>
+
+      <div class="form-lembrar">
+        <label class="checkbox-wrapper">
+          <input type="checkbox" id="lembrarMe" />
+          Lembrar de mim
+        </label>
+        <a href="#" class="link-esqueceu">Esqueci minha senha</a>
+      </div>
+
+      <button type="submit" class="btn-entrar" id="btnEntrar">
+        Entrar na plataforma
+      </button>
+    </form>
+
+    <div class="divisor">ou</div>
+
+    <!-- Acesso público sem login -->
+    <button type="button" class="btn-publico" id="btnPublico" style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+      <img src="assets/icons/mycollection/png/004-localizacao.png" alt="Visitante" style="width: 16px; height: 16px;">
+      Acessar como visitante (somente visualização)
+    </button>
+
+    <div class="form-rodape">
+      Não tem conta? <a href="cadastro.html">Criar conta</a>
+    </div>
+  </div>
+
+  <script src="js/login.js" defer></script>
+
+</body>
+</html>
