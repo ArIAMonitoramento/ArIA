@@ -9,9 +9,10 @@ const { pool } = require('../config/database');
 
 // Gera token JWT com dados do usuário
 function gerarToken(usuario) {
+  const secret = process.env.JWT_SECRET || 'aria_jwt_dev_fallback_secret_camacari_2026';
   return jwt.sign(
     { id: usuario.id, email: usuario.email, perfil: usuario.perfil, nome: usuario.nome },
-    process.env.JWT_SECRET || 'aria_secret_dev',
+    secret,
     { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
   );
 }
@@ -82,7 +83,7 @@ async function login(req, res) {
  */
 async function cadastro(req, res) {
   try {
-    const { nome, email, senha, perfil, organizacao, cargo, codigoAutorizacao } = req.body;
+    const { nome, email, senha, perfil, organizacao, cargo, codigoAutorizacao, codigoAuth } = req.body;
 
     // Validações básicas
     if (!nome || !email || !senha) {
@@ -92,11 +93,18 @@ async function cadastro(req, res) {
       return res.status(400).json({ erro: 'A senha deve ter no mínimo 6 caracteres.' });
     }
 
-    // Verifica código de autorização para perfis privilegiados
-    if (['gestor', 'admin'].includes(perfil)) {
-      const codigoValido = process.env.CODIGO_AUTORIZACAO_GESTOR || 'ARIA2026';
-      if (codigoAutorizacao !== codigoValido) {
-        return res.status(403).json({ erro: 'Código de autorização inválido para este perfil.' });
+    // Impede criação arbitrária de admin via cadastro público
+    if (perfil === 'admin') {
+      return res.status(403).json({ erro: 'Contas de administrador só podem ser provisionadas pelo sistema ou por outro administrador.' });
+    }
+
+    // Verifica código de autorização para perfil de gestor
+    if (perfil === 'gestor') {
+      const codigoRecebido = (codigoAutorizacao || codigoAuth || '').trim();
+      const codigoValido   = (process.env.CODIGO_AUTORIZACAO_GESTOR || '').trim();
+
+      if (!codigoValido || codigoRecebido !== codigoValido) {
+        return res.status(403).json({ erro: 'Código de autorização inválido para perfil de Gestor.' });
       }
     }
 

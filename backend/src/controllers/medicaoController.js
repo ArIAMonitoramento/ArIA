@@ -1,59 +1,285 @@
 // ============================================================
 // ArIA – Controller de Medições
-// Gerencia leituras dos sensores IoT
+// Gerencia ingestão REST de medições atmosféricas, cálculo de IQA,
+// geração de alertas e consultas analíticas para o Dashboard
 // ============================================================
 
 const { pool } = require('../config/database');
 
 /**
+ * Classificação textual do IQA conforme Resolução CONAMA 491/2018
+ * @param {number} iqa
+ * @returns {string}
+ */
+function obterClassificacaoIQA(iqa) {
+  if (iqa <= 40)  return 'Boa';
+  if (iqa <= 80)  return 'Moderada';
+  if (iqa <= 120) return 'Ruim';
+  if (iqa <= 200) return 'Muito Ruim';
+  return 'Péssima';
+}
+
+/**
+ * Retorna classe CSS / cor correspondente ao IQA
+ * @param {number} iqa
+ * @returns {string}
+ */
+function obterClasseIQA(iqa) {
+  if (iqa <= 40)  return 'boa';
+  if (iqa <= 80)  return 'moderada';
+  if (iqa <= 120) return 'ruim';
+  if (iqa <= 200) return 'muito-ruim';
+  return 'critica';
+}
+
+/**
  * Calcula o IQA (Índice de Qualidade do Ar) com base nos poluentes
  * Segue metodologia CONAMA Resolução 491/2018
+ * @param {number|null} pm25 - Concentração de PM2.5 em μg/m³
+ * @param {number|null} pm10 - Concentração de PM10 em μg/m³
+ * @param {number|null} co2  - Concentração de CO₂ em ppm
+ * @param {number|null} co   - Concentração de CO em mg/m³
+ * @returns {number}
  */
 function calcularIQA(pm25, pm10, co2, co) {
-  // Tabela simplificada de breakpoints
-  const calcular = (valor, faixas) => {
+  const calcularFaixa = (valor, faixas) => {
+    if (valor === null || valor === undefined || isNaN(valor)) return 0;
     for (const [limite, iqa] of faixas) {
       if (valor <= limite) return iqa;
     }
-    return 201; // péssimo
+    return 201; // Péssimo / Crítico
   };
 
-  const iqaPM25 = calcular(pm25, [[12,40],[35.4,80],[55.4,120],[150.4,200]]);
-  const iqaPM10 = calcular(pm10, [[54,40],[154,80],[254,120],[354,200]]);
-  const iqaCO   = calcular(co,   [[4.4,40],[9.4,80],[12.4,120],[15.4,200]]);
+  // Faixas CONAMA 491/2018
+  const iqaPM25 = pm25 !== null && pm25 !== undefined ? calcularFaixa(Number(pm25), [[12, 40], [35.4, 80], [55.4, 120], [150.4, 200]]) : 0;
+  const iqaPM10 = pm10 !== null && pm10 !== undefined ? calcularFaixa(Number(pm10), [[54, 40], [154, 80], [254, 120], [354, 200]]) : 0;
+  const iqaCO   = co   !== null && co   !== undefined ? calcularFaixa(Number(co),   [[4.4, 40], [9.4, 80], [12.4, 120], [15.4, 200]]) : 0;
 
-  // IQA final = maior dos poluentes individuais
-  return Math.max(iqaPM25, iqaPM10, iqaCO);
+  // IQA final é determinado pelo pior índice individual
+  const iqaCalculado = Math.max(iqaPM25, iqaPM10, iqaCO, 0);
+  return Math.round(iqaCalculado);
+}
+
+/**
+ * Verifica limites críticos e registra alerta se necessário.
+ * Evita spam de alertas (limita a 1 alerta ativo por hora para o mesmo sensor).
+ * @param {number} sensorId
+ * @param {number} iqa
+ * @param {object} dados
+ * @returns {Promise<object|null>}
+ */
+async function verificarECriarAlerta(sensorId, iqa, dados) {
+  try {
+    const limiteAlerta = parseInt(process.env.ALERTA_IQA_RUIM, 10) || 81;
+    if (iqa < limiteAlerta) return null;
+
+    // Verifica se já existe alerta ativo criado na última 1 hora para o mesmo sensor
+    const [existente] = await pool.execute(
+      `SELECT id FROM alertas
+       WHERE sensor_id = ? AND created_at >= NOW() - INTERVAL 1 HOUR AND ativo = 1`,
+      [sensorId]
+    );
+
+    if (existente.length > 0) {
+      return null;
+    }
+
+    const nivel = iqa >= 201 ? 'critico' : iqa >= 121 ? 'muito_ruim' : 'ruim';
+    const pm25Txt = dados.pm25 !== undefined && dados.pm25 !== null ? `${dados.pm25}μg/m³` : '--';
+    const co2Txt  = dados.co2  !== undefined && dados.co2  !== null ? `${dados.co2}ppm` : '--';
+    const mensagem = `IQA ${iqa} (${obterClassificacaoIQA(iqa)}) detectado no sensor #${sensorId}. PM2.5: ${pm25Txt}, CO₂: ${co2Txt}.`;
+
+    const [result] = await pool.execute(
+      `INSERT INTO alertas (sensor_id, nivel, mensagem, iqa, ativo, created_at)
+       VALUES (?, ?, ?, ?, 1, NOW())`,
+      [sensorId, nivel, mensagem, iqa]
+    );
+
+    return {
+      id: result.insertId,
+      nivel,
+      mensagem,
+      iqa
+    };
+  } catch (err) {
+    console.error('Erro ao verificar/criar alerta:', err.message);
+    return null;
+  }
+}
+
+/**
+ * POST /api/medicoes
+ * Ingestão REST padronizada de medições externas (RFC 8259)
+ */
+async function registrar(req, res) {
+  try {
+    const payload = req.body;
+
+    // 1. Validação estrutural do payload JSON
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return res.status(400).json({ erro: 'Payload de medição inválido. Envie um objeto JSON válido.' });
+    }
+
+    const {
+      sensor_id,
+      co2,
+      pm25,
+      pm10,
+      co,
+      temperatura,
+      temp,
+      umidade,
+      latitude,
+      lat,
+      longitude,
+      lng
+    } = payload;
+
+    // 2. Validação obrigatória do sensor_id
+    if (sensor_id === undefined || sensor_id === null || sensor_id === '') {
+      return res.status(400).json({ erro: 'O campo sensor_id é obrigatório.' });
+    }
+
+    const idSensorNum = Number(sensor_id);
+    if (!Number.isInteger(idSensorNum) || idSensorNum <= 0) {
+      return res.status(400).json({ erro: 'O sensor_id deve ser um número inteiro positivo.' });
+    }
+
+    // 3. Validação de existência do sensor no banco
+    const [sensoresRows] = await pool.execute('SELECT id, ativo FROM sensores WHERE id = ?', [idSensorNum]);
+    if (sensoresRows.length === 0) {
+      return res.status(404).json({ erro: `Sensor #${idSensorNum} não encontrado no sistema.` });
+    }
+
+    // 4. Normalização e validação de tipos e intervalos numéricos
+    const valorTemp = temperatura !== undefined ? temperatura : temp;
+    const valorLat  = latitude !== undefined ? latitude : lat;
+    const valorLng  = longitude !== undefined ? longitude : lng;
+
+    const camposNumericos = [
+      { nome: 'co2',         val: co2,       min: 0,   max: 10000 },
+      { nome: 'pm25',        val: pm25,      min: 0,   max: 2000 },
+      { nome: 'pm10',        val: pm10,      min: 0,   max: 2000 },
+      { nome: 'co',          val: co,        min: 0,   max: 500 },
+      { nome: 'temperatura', val: valorTemp, min: -50, max: 80 },
+      { nome: 'umidade',     val: umidade,   min: 0,   max: 100 },
+      { nome: 'latitude',    val: valorLat,  min: -90, max: 90 },
+      { nome: 'longitude',   val: valorLng,  min: -180,max: 180 }
+    ];
+
+    let algumDadoInformado = false;
+    const dadosTratados = { sensor_id: idSensorNum };
+
+    for (const c of camposNumericos) {
+      if (c.val !== undefined && c.val !== null && c.val !== '') {
+        const num = Number(c.val);
+        if (isNaN(num) || !isFinite(num)) {
+          return res.status(400).json({ erro: `O campo "${c.nome}" deve ser um valor numérico válido.` });
+        }
+        if (num < c.min || num > c.max) {
+          return res.status(400).json({
+            erro: `O campo "${c.nome}" possui valor fora do intervalo permitido (${c.min} a ${c.max}).`
+          });
+        }
+        dadosTratados[c.nome] = num;
+        algumDadoInformado = true;
+      } else {
+        dadosTratados[c.nome] = null;
+      }
+    }
+
+    if (!algumDadoInformado) {
+      return res.status(400).json({
+        erro: 'É necessário informar ao menos um dado ambiental (CO2, PM2.5, PM10, CO, Temperatura ou Umidade).'
+      });
+    }
+
+    // 5. Cálculo centralizado do IQA
+    const iqa = calcularIQA(
+      dadosTratados.pm25,
+      dadosTratados.pm10,
+      dadosTratados.co2,
+      dadosTratados.co
+    );
+    const classificacao = obterClassificacaoIQA(iqa);
+
+    // 6. Persistência da medição no banco de dados
+    const [result] = await pool.execute(
+      `INSERT INTO medicoes (sensor_id, co2, pm25, pm10, co, temperatura, umidade, latitude, longitude, iqa, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+      [
+        dadosTratados.sensor_id,
+        dadosTratados.co2,
+        dadosTratados.pm25,
+        dadosTratados.pm10,
+        dadosTratados.co,
+        dadosTratados.temperatura,
+        dadosTratados.umidade,
+        dadosTratados.latitude,
+        dadosTratados.longitude,
+        iqa
+      ]
+    );
+
+    // 7. Atualiza timestamp de última leitura do sensor
+    await pool.execute('UPDATE sensores SET ultima_leitura = NOW() WHERE id = ?', [idSensorNum]);
+
+    // 8. Verificação e disparo automático de alerta
+    const alerta = await verificarECriarAlerta(idSensorNum, iqa, dadosTratados);
+
+    // 9. Resposta padronizada JSON (HTTP 201 Created)
+    return res.status(201).json({
+      sucesso: true,
+      mensagem: 'Medição registrada com sucesso.',
+      dados: {
+        id: result.insertId,
+        sensor_id: idSensorNum,
+        iqa,
+        classificacao,
+        alerta_gerado: alerta !== null,
+        alerta: alerta || undefined,
+        created_at: new Date().toISOString()
+      }
+    });
+
+  } catch (err) {
+    console.error('Erro ao registrar medição via REST:', err);
+    return res.status(500).json({ erro: 'Erro interno ao processar e registrar a medição.' });
+  }
 }
 
 /**
  * GET /api/medicoes
- * Lista medições com filtros opcionais: sensor_id, data_inicio, data_fim, poluente
+ * Lista medições com filtros opcionais e paginação (Protegido por JWT)
  */
 async function listar(req, res) {
   try {
     const { sensor_id, data_inicio, data_fim, pagina = 1, limite = 100 } = req.query;
-    const offset = (pagina - 1) * limite;
+    const offset = (Number(pagina) - 1) * Number(limite);
 
-    let query  = 'SELECT m.*, s.nome AS sensor_nome FROM medicoes m JOIN sensores s ON m.sensor_id = s.id WHERE 1=1';
+    let query = 'SELECT m.*, s.nome AS sensor_nome, s.localizacao FROM medicoes m JOIN sensores s ON m.sensor_id = s.id WHERE 1=1';
     const params = [];
 
-    if (sensor_id) { query += ' AND m.sensor_id = ?'; params.push(sensor_id); }
+    if (sensor_id) { query += ' AND m.sensor_id = ?'; params.push(Number(sensor_id)); }
     if (data_inicio) { query += ' AND m.created_at >= ?'; params.push(data_inicio); }
-    if (data_fim)    { query += ' AND m.created_at <= ?'; params.push(data_fim + ' 23:59:59'); }
+    if (data_fim)    { query += ' AND m.created_at <= ?'; params.push(`${data_fim} 23:59:59`); }
 
     query += ' ORDER BY m.created_at DESC LIMIT ? OFFSET ?';
-    params.push(parseInt(limite), parseInt(offset));
+    params.push(Number(limite), Number(offset));
 
     const [rows] = await pool.execute(query, params);
 
-    // Conta total para paginação
     let countQuery = 'SELECT COUNT(*) AS total FROM medicoes WHERE 1=1';
-    const countParams = params.slice(0, -2); // remove LIMIT e OFFSET
+    const countParams = params.slice(0, -2);
     if (sensor_id) countQuery += ' AND sensor_id = ?';
-    const [countRows] = await pool.execute(countQuery.replace(' FROM medicoes m JOIN sensores s ON m.sensor_id = s.id',''), countParams);
+    const [countRows] = await pool.execute(countQuery, countParams);
 
-    res.json({ medicoes: rows, total: countRows[0]?.total || 0 });
+    res.json({
+      medicoes: rows,
+      total: countRows[0]?.total || 0,
+      pagina: Number(pagina),
+      limite: Number(limite)
+    });
   } catch (err) {
     console.error('Erro ao listar medições:', err);
     res.status(500).json({ erro: 'Erro ao buscar medições.' });
@@ -62,29 +288,97 @@ async function listar(req, res) {
 
 /**
  * GET /api/medicoes/atual
- * Retorna a leitura mais recente de cada sensor ativo
+ * Retorna a leitura mais recente de cada sensor ativo e KPIs consolidados
  */
 async function leituraAtual(req, res) {
   try {
+    // 1. Leituras mais recentes por sensor ativo (garantindo 1 única linha por sensor e incluindo sensores sem medições)
     const [rows] = await pool.execute(`
-      SELECT m.*, s.nome AS sensor_nome, s.localizacao, s.latitude, s.longitude
-      FROM medicoes m
-      INNER JOIN (
-        SELECT sensor_id, MAX(created_at) AS ultima
-        FROM medicoes
-        GROUP BY sensor_id
-      ) ult ON m.sensor_id = ult.sensor_id AND m.created_at = ult.ultima
-      JOIN sensores s ON m.sensor_id = s.id AND s.ativo = 1
+      SELECT
+        s.id AS sensor_id,
+        s.nome AS sensor_nome,
+        s.localizacao,
+        s.latitude AS sensor_latitude,
+        s.longitude AS sensor_longitude,
+        s.ultima_leitura,
+        m.id AS medicao_id,
+        m.co2,
+        m.pm25,
+        m.pm10,
+        m.co,
+        m.temperatura,
+        m.umidade,
+        m.latitude,
+        m.longitude,
+        m.iqa,
+        m.created_at
+      FROM sensores s
+      LEFT JOIN medicoes m ON m.id = (
+        SELECT id FROM medicoes
+        WHERE sensor_id = s.id
+        ORDER BY created_at DESC, id DESC
+        LIMIT 1
+      )
+      WHERE s.ativo = 1
       ORDER BY s.id
     `);
 
-    // Calcula IQA médio da cidade
-    if (rows.length > 0) {
-      const iqaMedia = Math.round(rows.reduce((acc, r) => acc + (r.iqa || 0), 0) / rows.length);
-      return res.json({ sensores: rows, iqa_cidade: iqaMedia });
+    // 2. Contadores gerais para os cards do dashboard
+    const [[{ totalSensores }]] = await pool.execute('SELECT COUNT(*) AS totalSensores FROM sensores WHERE ativo = 1');
+    const [[{ totalMedicoesHoje }]] = await pool.execute('SELECT COUNT(*) AS totalMedicoesHoje FROM medicoes WHERE DATE(created_at) = CURDATE()');
+    const [[{ totalAlertasAtivos }]] = await pool.execute('SELECT COUNT(*) AS totalAlertasAtivos FROM alertas WHERE ativo = 1');
+
+    // Enriquece sensores com classificação textual
+    const sensoresEnriquecidos = rows.map(r => ({
+      ...r,
+      classificacao: r.iqa !== null && r.iqa !== undefined ? obterClassificacaoIQA(r.iqa) : 'Aguardando leitura',
+      classe_css: r.iqa !== null && r.iqa !== undefined ? obterClasseIQA(r.iqa) : 'aguardando',
+      tem_leitura: r.iqa !== null && r.iqa !== undefined
+    }));
+
+    // Sensores que possuem leitura válida para cálculo da média da cidade
+    const sensoresComLeitura = rows.filter(r => r.iqa !== null && r.iqa !== undefined);
+
+    if (sensoresComLeitura.length > 0) {
+      const calcMedia = (campo) => {
+        const vals = sensoresComLeitura.map(r => parseFloat(r[campo])).filter(v => !isNaN(v) && v !== null);
+        return vals.length ? Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)) : null;
+      };
+
+      const iqaMedia = Math.round(calcMedia('iqa'));
+
+      return res.json({
+        sensores: sensoresEnriquecidos,
+        iqa_cidade: iqaMedia,
+        classificacao_cidade: obterClassificacaoIQA(iqaMedia),
+        classe_cidade: obterClasseIQA(iqaMedia),
+        total_sensores_ativos: totalSensores,
+        total_medicoes_hoje: totalMedicoesHoje,
+        total_alertas_ativos: totalAlertasAtivos,
+        medias_cidade: {
+          co2: calcMedia('co2'),
+          pm25: calcMedia('pm25'),
+          pm10: calcMedia('pm10'),
+          co: calcMedia('co'),
+          temperatura: calcMedia('temperatura'),
+          umidade: calcMedia('umidade'),
+          iqa: iqaMedia
+        },
+        atualizado_em: new Date().toISOString()
+      });
     }
 
-    res.json({ sensores: [], iqa_cidade: 0 });
+    res.json({
+      sensores: sensoresEnriquecidos,
+      iqa_cidade: null,
+      classificacao_cidade: 'Aguardando leitura',
+      classe_cidade: 'aguardando',
+      total_sensores_ativos: totalSensores,
+      total_medicoes_hoje: totalMedicoesHoje,
+      total_alertas_ativos: totalAlertasAtivos,
+      medias_cidade: { co2: null, pm25: null, pm10: null, co: null, temperatura: null, umidade: null, iqa: null },
+      atualizado_em: new Date().toISOString()
+    });
   } catch (err) {
     console.error('Erro leitura atual:', err);
     res.status(500).json({ erro: 'Erro ao buscar leitura atual.' });
@@ -92,72 +386,126 @@ async function leituraAtual(req, res) {
 }
 
 /**
- * POST /api/medicoes
- * Registra nova medição (normalmente chamado pelo serviço MQTT)
- */
-async function registrar(req, res) {
-  try {
-    const { sensor_id, co2, pm25, pm10, co, temperatura, umidade, latitude, longitude } = req.body;
-
-    if (!sensor_id) {
-      return res.status(400).json({ erro: 'sensor_id é obrigatório.' });
-    }
-
-    // Calcula o IQA com base nos valores
-    const iqa = calcularIQA(
-      parseFloat(pm25) || 0,
-      parseFloat(pm10) || 0,
-      parseFloat(co2)  || 0,
-      parseFloat(co)   || 0
-    );
-
-    const [result] = await pool.execute(
-      `INSERT INTO medicoes (sensor_id, co2, pm25, pm10, co, temperatura, umidade, latitude, longitude, iqa, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-      [sensor_id, co2, pm25, pm10, co, temperatura, umidade, latitude, longitude, iqa]
-    );
-
-    // Atualiza última leitura do sensor
-    await pool.execute('UPDATE sensores SET ultima_leitura = NOW() WHERE id = ?', [sensor_id]);
-
-    res.status(201).json({ sucesso: true, id: result.insertId, iqa });
-  } catch (err) {
-    console.error('Erro ao registrar medição:', err);
-    res.status(500).json({ erro: 'Erro ao registrar medição.' });
-  }
-}
-
-/**
  * GET /api/medicoes/historico24h
- * Retorna medições agrupadas por hora nas últimas 24h para gráficos
+ * Retorna medições agrupadas por hora nas últimas 24h para gráficos dinâmicos
  */
 async function historico24h(req, res) {
   try {
-    const { sensor_id, poluente = 'co2' } = req.query;
-    const colunasValidas = ['co2','pm25','pm10','co','temperatura','umidade','iqa'];
-
-    if (!colunasValidas.includes(poluente)) {
-      return res.status(400).json({ erro: 'Poluente inválido.' });
-    }
+    const { sensor_id, poluente } = req.query;
 
     let query = `
       SELECT
         DATE_FORMAT(created_at, '%H:00') AS hora,
-        ROUND(AVG(${poluente}), 2) AS media,
-        MIN(${poluente}) AS minimo,
-        MAX(${poluente}) AS maximo
+        ROUND(AVG(pm25), 1) AS pm25,
+        ROUND(AVG(co2), 1) AS co2,
+        ROUND(AVG(temperatura), 1) AS temperatura,
+        ROUND(AVG(umidade), 1) AS umidade,
+        ROUND(AVG(co), 2) AS co,
+        ROUND(AVG(pm10), 1) AS pm10,
+        ROUND(AVG(iqa), 0) AS iqa
       FROM medicoes
       WHERE created_at >= NOW() - INTERVAL 24 HOUR
     `;
     const params = [];
-    if (sensor_id) { query += ' AND sensor_id = ?'; params.push(sensor_id); }
-    query += ` GROUP BY HOUR(created_at) ORDER BY created_at ASC`;
+    if (sensor_id && sensor_id !== 'todos') {
+      query += ' AND sensor_id = ?';
+      params.push(Number(sensor_id));
+    }
+    query += ` GROUP BY HOUR(created_at), DATE_FORMAT(created_at, '%H:00') ORDER BY MIN(created_at) ASC`;
 
     const [rows] = await pool.execute(query, params);
-    res.json({ dados: rows, poluente });
+
+    // Se um poluente específico foi requisitado, formata formato legado compatível
+    if (poluente) {
+      const dadosPoluente = rows.map(r => ({
+        hora: r.hora,
+        media: r[poluente] !== undefined ? r[poluente] : r.pm25
+      }));
+      return res.json({ dados: dadosPoluente, poluente, series_completas: rows });
+    }
+
+    res.json({ dados: rows, total_pontos: rows.length });
   } catch (err) {
-    res.status(500).json({ erro: 'Erro ao buscar histórico.' });
+    console.error('Erro historico24h:', err);
+    res.status(500).json({ erro: 'Erro ao buscar histórico das últimas 24h.' });
   }
 }
 
-module.exports = { listar, leituraAtual, registrar, historico24h, calcularIQA };
+/**
+ * GET /api/medicoes/semana
+ * Retorna evolução diária dos últimos 7 dias para o gráfico semanal
+ */
+async function historicoSemana(req, res) {
+  try {
+    const { sensor_id } = req.query;
+
+    let query = `
+      SELECT
+        DATE_FORMAT(created_at, '%d/%m') AS dia_formatado,
+        DATE(created_at) AS data,
+        CASE DAYOFWEEK(created_at)
+          WHEN 1 THEN 'Dom'
+          WHEN 2 THEN 'Seg'
+          WHEN 3 THEN 'Ter'
+          WHEN 4 THEN 'Qua'
+          WHEN 5 THEN 'Qui'
+          WHEN 6 THEN 'Sex'
+          WHEN 7 THEN 'Sáb'
+        END AS dia_semana,
+        ROUND(AVG(iqa), 0) AS iqa_medio,
+        ROUND(AVG(pm25), 1) AS pm25_medio,
+        ROUND(AVG(co2), 1) AS co2_medio,
+        ROUND(AVG(temperatura), 1) AS temp_media,
+        ROUND(AVG(umidade), 1) AS umidade_media
+      FROM medicoes
+      WHERE created_at >= NOW() - INTERVAL 7 DAY
+    `;
+    const params = [];
+    if (sensor_id && sensor_id !== 'todos') {
+      query += ' AND sensor_id = ?';
+      params.push(Number(sensor_id));
+    }
+    query += ` GROUP BY DATE(created_at), dia_formatado, dia_semana ORDER BY data ASC`;
+
+    const [rows] = await pool.execute(query, params);
+    res.json({ semana: rows });
+  } catch (err) {
+    console.error('Erro historicoSemana:', err);
+    res.status(500).json({ erro: 'Erro ao buscar dados da semana.' });
+  }
+}
+
+/**
+ * GET /api/medicoes/alertas
+ * Retorna alertas recentes para exibição pública no Dashboard
+ */
+async function alertasRecentes(req, res) {
+  try {
+    const [rows] = await pool.execute(`
+      SELECT a.id, a.sensor_id, a.nivel, a.mensagem, a.iqa, a.ativo, a.created_at,
+             s.nome AS sensor_nome, s.localizacao
+      FROM alertas a
+      JOIN sensores s ON a.sensor_id = s.id
+      ORDER BY a.created_at DESC
+      LIMIT 10
+    `);
+
+    res.json({ alertas: rows, total: rows.length });
+  } catch (err) {
+    console.error('Erro alertasRecentes:', err);
+    res.status(500).json({ erro: 'Erro ao buscar alertas recentes.' });
+  }
+}
+
+module.exports = {
+  listar,
+  leituraAtual,
+  registrar,
+  historico24h,
+  historicoSemana,
+  alertasRecentes,
+  calcularIQA,
+  obterClassificacaoIQA,
+  obterClasseIQA,
+  verificarECriarAlerta
+};

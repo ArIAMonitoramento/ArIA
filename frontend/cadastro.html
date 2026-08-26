@@ -618,7 +618,7 @@
           exibirFeedback('sucesso', '✅ Conta criada com sucesso! Redirecionando para o login...');
           setTimeout(() => { window.location.href = 'index.html'; }, 2000);
         } else {
-          exibirFeedback('erro', `⚠️ ${dados.mensagem || 'Erro ao criar conta.'}`);
+          exibirFeedback('erro', `⚠️ ${dados.erro || dados.mensagem || 'Erro ao criar conta.'}`);
         }
 
       } catch (erro) {

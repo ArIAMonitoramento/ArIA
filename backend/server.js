@@ -123,8 +123,12 @@ async function iniciarServidor() {
   // Testa conexão com o banco
   await testarConexao();
 
-  // Inicia servidor MQTT para receber dados dos sensores ESP32
-  mqttService.iniciar();
+  // Inicia MQTT apenas se explicitamente habilitado nas variáveis de ambiente (legado)
+  if (process.env.ENABLE_MQTT === 'true') {
+    mqttService.iniciar();
+  } else {
+    console.log('📡 Ingestão oficial via API REST ativa (MQTT desabilitado por padrão)');
+  }
 
   // Inicia servidor HTTP
   app.listen(PORT, () => {

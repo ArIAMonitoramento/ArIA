@@ -400,11 +400,11 @@
     // INICIALIZAÇÃO
     // ============================================================
     document.addEventListener('DOMContentLoaded', () => {
-      // Verifica se é admin
-      const perfil = localStorage.getItem('perfil');
-      if (perfil && perfil !== 'admin') {
+      // Verifica se é administrador
+      const usuario = typeof obterUsuarioLogado === 'function' ? obterUsuarioLogado() : { perfil: localStorage.getItem('perfil') };
+      if (!usuario || usuario.perfil !== 'admin') {
         alert('Acesso restrito a administradores.');
-        window.location.href = 'dashboard.html';
+        window.location.href = usuario && usuario.perfil !== 'visitante' ? 'dashboard.html' : 'index.html';
         return;
       }
 

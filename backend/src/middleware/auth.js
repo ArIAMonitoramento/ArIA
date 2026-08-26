@@ -18,7 +18,9 @@ function autenticar(req, res, next) {
     return res.status(401).json({ erro: 'Token de autenticação não fornecido.' });
   }
 
-  jwt.verify(token, process.env.JWT_SECRET || 'aria_secret_dev', (err, decoded) => {
+  const secret = process.env.JWT_SECRET || 'aria_jwt_dev_fallback_secret_camacari_2026';
+
+  jwt.verify(token, secret, (err, decoded) => {
     if (err) {
       if (err.name === 'TokenExpiredError') {
         return res.status(401).json({ erro: 'Token expirado. Faça login novamente.' });

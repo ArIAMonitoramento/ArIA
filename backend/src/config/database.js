@@ -12,7 +12,7 @@ const pool = mysql.createPool({
   port:            process.env.DB_PORT     || 3306,
   database:        process.env.DB_NAME     || 'aria_db',
   user:            process.env.DB_USER     || 'root',
-  password:        process.env.DB_PASSWORD || '',
+  password:        process.env.DB_PASS     || process.env.DB_PASSWORD || '',
   waitForConnections: true,
   connectionLimit:    10,   // máximo de conexões simultâneas
   queueLimit:         0,    // sem limite de fila
