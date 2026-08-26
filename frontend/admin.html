@@ -174,8 +174,9 @@
 
       <!-- Tabs -->
       <div class="admin-tabs">
-        <button class="admin-tab ativo" onclick="trocarAba('usuarios')"><img src="assets/icons/mycollection/png/029-usuario.png"" alt="Usuários" /> Usuários</button>
+        <button class="admin-tab ativo" onclick="trocarAba('usuarios')"><img src="assets/icons/mycollection/png/029-usuario.png" alt="Usuários" /> Usuários</button>
         <button class="admin-tab" onclick="trocarAba('sensores')"><img src="assets/icons/mycollection/png/031-sensor-ultrassonico.png" alt="Sensores" /> Sensores</button>
+        <button class="admin-tab" onclick="trocarAba('alertas')"><img src="assets/icons/mycollection/png/036-integracao.png" alt="Alertas" /> Alertas</button>
         <button class="admin-tab" onclick="trocarAba('logs')"><img src="assets/icons/mycollection/png/032-livro-de-contatos.png" alt="Logs" /> Logs do Sistema</button>
         <button class="admin-tab" onclick="trocarAba('config')"><img src="assets/icons/mycollection/png/019-filtro.png" alt="Configurações" /> Configurações</button>
       </div>
@@ -236,6 +237,43 @@
             </thead>
             <tbody id="corpoTabelaSensores">
               <tr><td colspan="7" style="text-align:center;color:#8AAAB8;padding:30px;">Carregando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ABA: ALERTAS -->
+      <div id="aba-alertas" class="card" style="padding:0;overflow:hidden;display:none;">
+        <div style="padding:18px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(21,118,168,0.08);flex-wrap:wrap;gap:10px;">
+          <div>
+            <div class="card-titulo">Gestão de Alertas Ambientais</div>
+            <div style="font-size:0.78rem;color:#8AAAB8;margin-top:2px;">Ocorrências e notificações de qualidade do ar emitidas pelas estações</div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <select id="filtroStatusAlerta" class="input-form" style="padding:7px 12px;font-size:0.82rem;width:auto;" onchange="carregarAlertasAdmin()">
+              <option value="todos">Todos os Alertas</option>
+              <option value="ativos" selected>Apenas Ativos (Pendentes)</option>
+              <option value="resolvidos">Apenas Resolvidos</option>
+            </select>
+            <button class="btn-novo" style="background:rgba(21,118,168,0.08);color:#1576A8;box-shadow:none;border:1px solid rgba(21,118,168,0.2);" onclick="carregarAlertasAdmin()">🔄 Atualizar</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="tabela-admin" id="tabelaAlertasAdmin">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Sensor / Localização</th>
+                <th>IQA</th>
+                <th>Severidade</th>
+                <th>Mensagem</th>
+                <th>Data / Hora</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="corpoTabelaAlertas">
+              <tr><td colspan="8" style="text-align:center;color:#8AAAB8;padding:30px;">Carregando alertas...</td></tr>
             </tbody>
           </table>
         </div>
@@ -435,19 +473,21 @@
     // TABS
     // ============================================================
     function trocarAba(aba) {
+      const abas = ['usuarios','sensores','alertas','logs','config'];
       document.querySelectorAll('.admin-tab').forEach((t,i) => {
         t.classList.remove('ativo');
-        const abas = ['usuarios','sensores','logs','config'];
-        document.getElementById('aba-' + abas[i]).style.display = 'none';
+        const elAba = document.getElementById('aba-' + abas[i]);
+        if (elAba) elAba.style.display = 'none';
       });
       document.querySelectorAll('.admin-tab').forEach((t,i) => {
-        const abas = ['usuarios','sensores','logs','config'];
         if (abas[i] === aba) t.classList.add('ativo');
       });
-      document.getElementById('aba-' + aba).style.display = 'block';
+      const elAlvo = document.getElementById('aba-' + aba);
+      if (elAlvo) elAlvo.style.display = 'block';
 
       if (aba === 'sensores') renderizarSensores();
-      if (aba === 'logs') renderizarLogs();
+      if (aba === 'alertas')  carregarAlertasAdmin();
+      if (aba === 'logs')      renderizarLogs();
     }
 
     // ============================================================
@@ -640,6 +680,102 @@
       if (!confirm('Deseja remover este sensor?')) return;
       sensoresDemo = sensoresDemo.filter(s => s.id !== id);
       renderizarSensores();
+    }
+
+    // ============================================================
+    // GESTÃO DE ALERTAS
+    // ============================================================
+    let listaAlertasAdmin = [];
+
+    async function carregarAlertasAdmin() {
+      const tbody = document.getElementById('corpoTabelaAlertas');
+      if (!tbody) return;
+
+      const statusFiltro = document.getElementById('filtroStatusAlerta')?.value || 'todos';
+
+      try {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#8AAAB8;padding:24px;">Carregando alertas do sistema...</td></tr>';
+        const res = await fetchAPI(`/api/admin/alertas?status=${statusFiltro}`);
+
+        if (res && Array.isArray(res.alertas)) {
+          listaAlertasAdmin = res.alertas;
+          renderizarTabelaAlertasAdmin(listaAlertasAdmin);
+        } else {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#8AAAB8;padding:24px;">Nenhum alerta retornado.</td></tr>';
+        }
+      } catch (err) {
+        console.error('Erro ao carregar alertas admin:', err);
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#E85D4A;padding:24px;">Erro ao carregar alertas. Verifique a conexão com o servidor.</td></tr>';
+      }
+    }
+
+    function renderizarTabelaAlertasAdmin(alertas) {
+      const tbody = document.getElementById('corpoTabelaAlertas');
+      if (!tbody) return;
+
+      if (!alertas || !alertas.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#8AAAB8;padding:30px;">Nenhum alerta encontrado para o filtro selecionado.</td></tr>';
+        return;
+      }
+
+      const severidadeMap = {
+        critico:    { label: 'Crítico',    cor: '#C0311E', bg: 'rgba(192,49,30,0.15)' },
+        muito_ruim: { label: 'Muito Ruim', cor: '#8B2FC9', bg: 'rgba(139,47,201,0.15)' },
+        ruim:       { label: 'Ruim',       cor: '#E85D4A', bg: 'rgba(232,93,74,0.15)' },
+        moderado:   { label: 'Moderado',   cor: '#C47D0A', bg: 'rgba(245,185,66,0.15)' }
+      };
+
+      tbody.innerHTML = alertas.map(a => {
+        const sev = severidadeMap[a.nivel] || severidadeMap.ruim;
+        const isAtivo = a.ativo === 1 || a.ativo === true;
+        const dataFmt = a.created_at ? (typeof formatarDataHora === 'function' ? formatarDataHora(a.created_at) : new Date(a.created_at).toLocaleString('pt-BR')) : '--';
+        const resolvidoFmt = a.resolvido_em ? (typeof formatarDataHora === 'function' ? formatarDataHora(a.resolvido_em) : new Date(a.resolvido_em).toLocaleString('pt-BR')) : null;
+
+        const statusHtml = isAtivo
+          ? `<span class="badge-status" style="background:rgba(232,93,74,0.15);color:#C0311E;"><span style="width:6px;height:6px;border-radius:50%;background:#C0311E;display:inline-block;"></span> Ativo</span>`
+          : `<span class="badge-status" style="background:rgba(61,214,140,0.15);color:#1A8C75;"><span style="width:6px;height:6px;border-radius:50%;background:#1A8C75;display:inline-block;"></span> Resolvido</span>`;
+
+        const acaoHtml = isAtivo
+          ? `<button class="btn-acao" style="background:#3DD68C;color:#0A2E4A;border:none;font-weight:600;" onclick="resolverAlertaAdmin(${a.id})">✓ Resolver</button>`
+          : `<span style="font-size:0.75rem;color:#8AAAB8;">${resolvidoFmt ? 'Resolvido em ' + resolvidoFmt : 'Resolvido'}</span>`;
+
+        return `
+          <tr>
+            <td style="color:#8AAAB8;font-weight:600;">#${a.id}</td>
+            <td>
+              <div style="font-weight:600;color:#0A2E4A;">${a.sensor_nome || 'Sensor #' + a.sensor_id}</div>
+              <div style="font-size:0.75rem;color:#8AAAB8;">${a.localizacao || 'Camaçari/BA'}</div>
+            </td>
+            <td style="font-weight:700;color:${sev.cor};">${a.iqa !== null && a.iqa !== undefined ? a.iqa : '--'}</td>
+            <td>
+              <span style="display:inline-block;padding:3px 10px;border-radius:12px;font-size:0.75rem;font-weight:700;color:${sev.cor};background:${sev.bg};">
+                ${sev.label}
+              </span>
+            </td>
+            <td style="max-width:280px;font-size:0.82rem;color:#2A4A5A;">${a.mensagem}</td>
+            <td style="font-size:0.78rem;color:#8AAAB8;white-space:nowrap;">${dataFmt}</td>
+            <td>${statusHtml}</td>
+            <td>${acaoHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function resolverAlertaAdmin(id) {
+      if (!confirm(`Deseja marcar o alerta #${id} como resolvido?`)) return;
+
+      try {
+        const res = await fetchAPI(`/api/admin/alertas/${id}/resolver`, { method: 'PUT' });
+        if (res && res.sucesso) {
+          await carregarAlertasAdmin();
+          await carregarStats();
+        } else {
+          alert(res?.erro || 'Erro ao resolver alerta.');
+        }
+      } catch (err) {
+        console.error('Erro ao resolver alerta:', err);
+        alert('Erro ao resolver alerta. Verifique a conexão com o servidor.');
+      }
     }
 
     // ============================================================

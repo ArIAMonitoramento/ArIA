@@ -69,29 +69,71 @@ router.delete('/usuarios/:id', async (req, res) => {
   }
 });
 
-// GET /api/admin/alertas – Lista alertas ativos
+// GET /api/admin/alertas – Lista alertas com suporte a filtro de status
 router.get('/alertas', async (req, res) => {
   try {
-    const [rows] = await pool.execute(
-      `SELECT a.*, s.nome AS sensor_nome FROM alertas a
-       JOIN sensores s ON a.sensor_id = s.id
-       WHERE a.ativo = 1 ORDER BY a.created_at DESC LIMIT 50`
-    );
-    res.json({ alertas: rows });
+    const { status = 'todos', sensor_id, limite = 100 } = req.query;
+    let query = `
+      SELECT a.*, s.nome AS sensor_nome, s.localizacao
+      FROM alertas a
+      JOIN sensores s ON a.sensor_id = s.id
+      WHERE 1=1
+    `;
+    const params = [];
+
+    if (status === 'ativos') {
+      query += ' AND a.ativo = 1';
+    } else if (status === 'resolvidos') {
+      query += ' AND a.ativo = 0';
+    }
+
+    if (sensor_id) {
+      query += ' AND a.sensor_id = ?';
+      params.push(Number(sensor_id));
+    }
+
+    query += ' ORDER BY a.created_at DESC LIMIT ?';
+    params.push(Number(limite));
+
+    const [rows] = await pool.execute(query, params);
+    res.json({ alertas: rows, total: rows.length });
   } catch (err) {
+    console.error('Erro ao listar alertas admin:', err);
     res.status(500).json({ erro: 'Erro ao listar alertas.' });
   }
 });
 
-// PUT /api/admin/alertas/:id/resolver – Marca alerta como resolvido
+// PUT /api/admin/alertas/:id/resolver – Marca alerta como resolvido e registra auditoria
 router.put('/alertas/:id/resolver', async (req, res) => {
   try {
-    await pool.execute(
+    const alertaId = Number(req.params.id);
+    const [result] = await pool.execute(
       'UPDATE alertas SET ativo = 0, resolvido_em = NOW() WHERE id = ?',
-      [req.params.id]
+      [alertaId]
     );
-    res.json({ sucesso: true });
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ erro: 'Alerta não encontrado.' });
+    }
+
+    // Registra auditoria na tabela logs_sistema
+    try {
+      await pool.execute(
+        `INSERT INTO logs_sistema (usuario_id, tipo, acao, detalhes, ip, created_at)
+         VALUES (?, 'ok', 'Alerta resolvido', ?, ?, NOW())`,
+        [
+          req.usuario?.id || null,
+          `Alerta #${alertaId} resolvido manualmente pelo administrador ${req.usuario?.nome || ''}.`,
+          req.ip || '127.0.0.1'
+        ]
+      );
+    } catch (logErr) {
+      console.warn('Aviso: Falha ao registrar log de resolução:', logErr.message);
+    }
+
+    res.json({ sucesso: true, mensagem: 'Alerta resolvido com sucesso.' });
   } catch (err) {
+    console.error('Erro ao resolver alerta:', err);
     res.status(500).json({ erro: 'Erro ao resolver alerta.' });
   }
 });

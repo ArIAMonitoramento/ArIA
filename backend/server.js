@@ -101,7 +101,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // SPA fallback – redireciona rotas desconhecidas para o index do frontend
-app.get('*', (req, res) => {
+app.use((req, res) => {
   res.sendFile(path.join(__dirname, '../frontend/index.html'));
 });
 

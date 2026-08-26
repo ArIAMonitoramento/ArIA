@@ -5,6 +5,7 @@
 // ============================================================
 
 const { pool } = require('../config/database');
+const { enviarEmailAlertaCritico } = require('../services/emailService');
 
 /**
  * Classificação textual do IQA conforme Resolução CONAMA 491/2018
@@ -61,8 +62,7 @@ function calcularIQA(pm25, pm10, co2, co) {
 }
 
 /**
- * Verifica limites críticos e registra alerta se necessário.
- * Evita spam de alertas (limita a 1 alerta ativo por hora para o mesmo sensor).
+ * Verifica limites e registra alerta com suporte a escalonamento de severidade e debounce.
  * @param {number} sensorId
  * @param {number} iqa
  * @param {object} dados
@@ -73,33 +73,116 @@ async function verificarECriarAlerta(sensorId, iqa, dados) {
     const limiteAlerta = parseInt(process.env.ALERTA_IQA_RUIM, 10) || 81;
     if (iqa < limiteAlerta) return null;
 
-    // Verifica se já existe alerta ativo criado na última 1 hora para o mesmo sensor
-    const [existente] = await pool.execute(
-      `SELECT id FROM alertas
-       WHERE sensor_id = ? AND created_at >= NOW() - INTERVAL 1 HOUR AND ativo = 1`,
+    // Níveis e pesos para avaliação de escalonamento
+    const nivel = iqa >= 201 ? 'critico' : iqa >= 121 ? 'muito_ruim' : 'ruim';
+    const pesosSeveridade = { ruim: 1, muito_ruim: 2, critico: 3 };
+    const pesoAtual = pesosSeveridade[nivel] || 1;
+
+    // 1. Verifica se já existe alerta ativo para este sensor
+    const [alertasAtivos] = await pool.execute(
+      `SELECT id, nivel, iqa, created_at FROM alertas
+       WHERE sensor_id = ? AND ativo = 1
+       ORDER BY created_at DESC, id DESC LIMIT 1`,
       [sensorId]
     );
 
-    if (existente.length > 0) {
-      return null;
+    let ehEscalonamento = false;
+
+    if (alertasAtivos.length > 0) {
+      const alertaAtivo = alertasAtivos[0];
+      const pesoAtivo = pesosSeveridade[alertaAtivo.nivel] || 1;
+
+      // Se o novo IQA for mais grave que o alerta ativo existente (Escalonamento)
+      if (pesoAtual > pesoAtivo) {
+        ehEscalonamento = true;
+        // Resolve/substitui o alerta anterior para manter 1 único alerta ativo por sensor
+        await pool.execute(
+          `UPDATE alertas SET ativo = 0, resolvido_em = NOW() WHERE id = ?`,
+          [alertaAtivo.id]
+        );
+      } else {
+        // Mesmo nível de severidade ou inferior -> Debounce impede duplicação de alertas ativos
+        return null;
+      }
+    } else {
+      // Se não há alerta ativo, verifica debounce recente (1h) para mesmo nível de severidade
+      const [alertasRecentes] = await pool.execute(
+        `SELECT id, nivel FROM alertas
+         WHERE sensor_id = ? AND created_at >= NOW() - INTERVAL 1 HOUR
+         ORDER BY created_at DESC LIMIT 1`,
+        [sensorId]
+      );
+      if (alertasRecentes.length > 0) {
+        const pesoRecente = pesosSeveridade[alertasRecentes[0].nivel] || 1;
+        if (pesoAtual <= pesoRecente && nivel !== 'critico') {
+          return null; // Debounce de 1h para alertas repetidos não críticos
+        }
+      }
     }
 
-    const nivel = iqa >= 201 ? 'critico' : iqa >= 121 ? 'muito_ruim' : 'ruim';
-    const pm25Txt = dados.pm25 !== undefined && dados.pm25 !== null ? `${dados.pm25}μg/m³` : '--';
-    const co2Txt  = dados.co2  !== undefined && dados.co2  !== null ? `${dados.co2}ppm` : '--';
-    const mensagem = `IQA ${iqa} (${obterClassificacaoIQA(iqa)}) detectado no sensor #${sensorId}. PM2.5: ${pm25Txt}, CO₂: ${co2Txt}.`;
+    // 2. Monta mensagem descritiva com dados do sensor
+    const formatarParametro = (v, unidade) => {
+      if (v === null || v === undefined || isNaN(v)) return '--';
+      const n = Number(v);
+      const nFmt = Number.isInteger(n) ? n.toString() : (Math.round(n * 10) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+      return `${nFmt}${unidade}`;
+    };
+    const pm25Txt = formatarParametro(dados.pm25, 'μg/m³');
+    const co2Txt  = formatarParametro(dados.co2, 'ppm');
+    const prefixoEscalonamento = ehEscalonamento ? ' [AGRAVAMENTO] ' : ' ';
+    const mensagem = `IQA ${Math.round(iqa)} (${obterClassificacaoIQA(iqa)})${prefixoEscalonamento}detectado no sensor #${sensorId}. PM2.5: ${pm25Txt}, CO₂: ${co2Txt}.`;
 
+    // 3. Insere novo alerta no banco
     const [result] = await pool.execute(
       `INSERT INTO alertas (sensor_id, nivel, mensagem, iqa, ativo, created_at)
        VALUES (?, ?, ?, ?, 1, NOW())`,
       [sensorId, nivel, mensagem, iqa]
     );
 
+    const alertaId = result.insertId;
+
+    // 4. Registra auditoria na tabela logs_sistema
+    try {
+      const tipoLog = nivel === 'critico' ? 'error' : 'warn';
+      const acaoLog = ehEscalonamento ? 'Alerta ambiental escalonado' : 'Alerta ambiental gerado';
+      await pool.execute(
+        `INSERT INTO logs_sistema (usuario_id, tipo, acao, detalhes, ip, created_at)
+         VALUES (NULL, ?, ?, ?, 'sistema', NOW())`,
+        [tipoLog, acaoLog, `Alerta #${alertaId} (${nivel.toUpperCase()}) - ${mensagem}`]
+      );
+    } catch (logErr) {
+      console.warn('Aviso: Falha ao registrar log de alerta:', logErr.message);
+    }
+
+    // 5. Dispara e-mail para ocorrências de nível crítico
+    if (nivel === 'critico') {
+      // Busca detalhes adicionais do sensor para o corpo do e-mail
+      pool.execute('SELECT nome, localizacao FROM sensores WHERE id = ?', [sensorId])
+        .then(([sensorRows]) => {
+          const s = sensorRows[0] || {};
+          return enviarEmailAlertaCritico({
+            sensorId,
+            sensorNome: s.nome || `Sensor #${sensorId}`,
+            localizacao: s.localizacao || 'Camaçari / BA',
+            iqa,
+            nivel,
+            mensagem,
+            pm25: dados.pm25,
+            co2: dados.co2,
+            dataHora: new Date().toLocaleString('pt-BR')
+          });
+        })
+        .catch(emailErr => {
+          console.warn('Aviso: Notificação de e-mail de alerta não pôde ser enviada:', emailErr.message);
+        });
+    }
+
     return {
-      id: result.insertId,
+      id: alertaId,
       nivel,
       mensagem,
-      iqa
+      iqa,
+      escalonamento: ehEscalonamento
     };
   } catch (err) {
     console.error('Erro ao verificar/criar alerta:', err.message);

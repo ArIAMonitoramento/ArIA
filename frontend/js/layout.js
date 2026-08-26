@@ -89,6 +89,30 @@ function formatarDataHora(data) {
 }
 
 /**
+ * Formata um número para apresentação limpa na interface:
+ * - No máximo maxDecimais casas decimais quando houver parte decimal
+ * - Vírgula como separador decimal (padrão pt-BR)
+ * - Inteiros são exibidos sem casas decimais extras (ex: 450, 40, 18)
+ * - Valores nulos/indefinidos retornam '--'
+ * @param {number|string|null|undefined} val 
+ * @param {number} [maxDecimais=1] 
+ * @returns {string}
+ */
+function formatarNumero(val, maxDecimais = 1) {
+  if (val === null || val === undefined || isNaN(val) || val === '') return '--';
+  const num = Number(val);
+  if (Number.isInteger(num)) {
+    return num.toString();
+  }
+  const fator = Math.pow(10, maxDecimais);
+  const arredondado = Math.round(num * fator) / fator;
+  if (Number.isInteger(arredondado)) {
+    return arredondado.toString();
+  }
+  return arredondado.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: maxDecimais });
+}
+
+/**
  * Helper centralizado para chamadas HTTP à API do ArIA.
  * Adiciona automaticamente o cabeçalho Authorization com JWT e trata erros de autenticação.
  * @param {string} endpoint - Ex: '/api/medicoes/atual' ou '/medicoes/atual'

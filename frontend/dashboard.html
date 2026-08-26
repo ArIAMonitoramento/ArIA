@@ -749,8 +749,12 @@
         const progresso = Math.min((agora - inicio) / duracao, 1);
         const easing    = 1 - Math.pow(1 - progresso, 3);
         const valor     = valorAtual + (valNum - valorAtual) * easing;
-        el.textContent  = decimais > 0 ? valor.toFixed(decimais) : Math.round(valor);
-        if (progresso < 1) requestAnimationFrame(passo);
+        if (progresso < 1) {
+          el.textContent = typeof formatarNumero === 'function' ? formatarNumero(valor, decimais) : valor.toFixed(decimais);
+          requestAnimationFrame(passo);
+        } else {
+          el.textContent = typeof formatarNumero === 'function' ? formatarNumero(valNum, decimais) : valorFinal;
+        }
       }
 
       requestAnimationFrame(passo);
@@ -767,7 +771,7 @@
       sensores.forEach(s => {
         const opt = document.createElement('option');
         opt.value = s.sensor_id || s.id;
-        const statusTexto = s.iqa !== null && s.iqa !== undefined ? `IQA: ${s.iqa}` : 'Aguardando leitura';
+        const statusTexto = s.iqa !== null && s.iqa !== undefined ? `IQA: ${Math.round(s.iqa)}` : 'Aguardando leitura';
         opt.textContent = `${s.sensor_nome || s.nome} (${s.localizacao || 'Camaçari'}) [${statusTexto}]`;
         seletor.appendChild(opt);
       });
@@ -825,7 +829,7 @@
       animarValor('valorPM25', dados.pm25, 1);
       animarValor('valorTemp', dados.temperatura !== undefined ? dados.temperatura : dados.temp, 1);
       animarValor('valorUmid', dados.umidade, 0);
-      animarValor('valorCO', dados.co, 2);
+      animarValor('valorCO', dados.co, 1);
       animarValor('valorPM10', dados.pm10, 1);
 
       const temIqa = dados.iqa !== undefined && dados.iqa !== null && !isNaN(dados.iqa);
@@ -877,12 +881,16 @@
         const estilo = obterEstiloIQA(temLeitura ? s.iqa : null);
         const isSel = String(sid) === String(sensorSelecionadoId);
 
-        const pm25Texto = s.pm25 !== null && s.pm25 !== undefined
-          ? `PM2.5: <strong>${s.pm25}</strong> <span style="font-size:0.70rem;color:#8AAAB8;">μg/m³</span>`
+        const pm25Formatado = s.pm25 !== null && s.pm25 !== undefined
+          ? (typeof formatarNumero === 'function' ? formatarNumero(s.pm25, 1) : s.pm25)
+          : null;
+
+        const pm25Texto = pm25Formatado !== null
+          ? `PM2.5: <strong>${pm25Formatado}</strong> <span style="font-size:0.70rem;color:#8AAAB8;">μg/m³</span>`
           : '<span style="color:#8AAAB8;font-size:0.75rem;">Aguardando leitura</span>';
 
         const iqaTexto = temLeitura
-          ? `IQA: ${s.iqa} (${s.classificacao || estilo.label})`
+          ? `IQA: ${Math.round(s.iqa)} (${s.classificacao || estilo.label})`
           : 'Aguardando leitura';
 
         return `
