@@ -1,6 +1,6 @@
 # ArIA – Monitoramento Inteligente do Ar 🌿
 
-**Plataforma de monitoramento da qualidade do ar com IoT, IA e GPS para Camaçari/BA.**
+**Plataforma de monitoramento da qualidade do ar com IA e GPS para Camaçari/BA.**
 
 Desenvolvido por: Camila, Juliana, Maria, Sam, Simeon — SENAI Camaçari
 
