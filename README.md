@@ -36,9 +36,6 @@ aria-project/
 │       ├── seeds/       → Dados iniciais
 │       └── historico/   → Dados históricos (INEMA, Cetrel, SEDUR)
 │
-├── arduino/            → Firmware dos sensores IoT (C++)
-│   └── sensores/
-│
 └── docs/               → Diagramas e documentação
 ```
 ## 🛠️ Tecnologias
