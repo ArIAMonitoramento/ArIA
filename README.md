@@ -41,20 +41,10 @@ aria-project/
 │
 └── docs/               → Diagramas e documentação
 ```
-
-## 🔬 Sensores Utilizados
-- **MQ-135** → CO₂ e qualidade geral do ar
-- **PMS5003** → Partículas PM2.5 e PM10
-- **DHT22** → Temperatura e Umidade
-- **MQ-7** → Monóxido de Carbono (CO)
-- **GPS NEO-6M** → Localização geográfica do sensor
-- **ESP32** → Microcontrolador com Wi-Fi/MQTT
-
 ## 🛠️ Tecnologias
 - **Frontend**: HTML5, CSS3, JavaScript
 - **Backend**: Node.js (API REST) + Java (POO/Lógica de negócio)
 - **Banco de Dados**: MySQL
-- **IoT**: C++ (Arduino/ESP32) via protocolo MQTT
 - **IA**: Gemini Flash API
 - **Mapa**: Leaflet.js + OpenStreetMap (Camaçari/BA)
 
