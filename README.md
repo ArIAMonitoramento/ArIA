@@ -2,7 +2,7 @@
 
 **Plataforma de monitoramento da qualidade do ar com IA e GPS para Camaçari/BA.**
 
-Desenvolvido por: Camila, Juliana, Maria, Sam, Simeon — SENAI Camaçari
+Desenvolvido por: Camila, Juliana, Maria, Sam — SENAI Camaçari
 
 ---
 
