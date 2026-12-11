@@ -7,11 +7,31 @@ const router  = express.Router();
 const { autenticar }     = require('../middleware/auth');
 const { soAdmin }         = require('../middleware/perfil');
 const { pool } = require('../config/database');
+const { resolverAlerta, registrarLog } = require('../services/alertaService');
 
 // Aplica autenticação e verificação de admin em todas as rotas
 router.use(autenticar, soAdmin);
 
 // GET /api/admin/stats – Estatísticas gerais do sistema
+/**
+ * @openapi
+ * /api/admin/stats:
+ *   get:
+ *     tags:
+ *       - Admin
+ *     summary: Retorna estatísticas gerais (admin)
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Estatísticas retornadas
+ *       401:
+ *         description: Token ausente/expirado
+ *       403:
+ *         description: Acesso negado ou token inválido
+ *       500:
+ *         description: Erro no servidor
+ */
 router.get('/stats', async (req, res) => {
   try {
     const [[{ usuarios }]]   = await pool.execute('SELECT COUNT(*) AS usuarios FROM usuarios');
@@ -30,6 +50,25 @@ router.get('/stats', async (req, res) => {
 });
 
 // GET /api/admin/usuarios – Lista todos os usuários
+/**
+ * @openapi
+ * /api/admin/usuarios:
+ *   get:
+ *     tags:
+ *       - Admin
+ *     summary: Lista usuários (admin)
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Usuários retornados
+ *       401:
+ *         description: Token ausente/expirado
+ *       403:
+ *         description: Acesso negado ou token inválido
+ *       500:
+ *         description: Erro no servidor
+ */
 router.get('/usuarios', async (req, res) => {
   try {
     const [rows] = await pool.execute(
@@ -42,6 +81,46 @@ router.get('/usuarios', async (req, res) => {
 });
 
 // PUT /api/admin/usuarios/:id – Atualiza perfil ou status de usuário
+/**
+ * @openapi
+ * /api/admin/usuarios/{id}:
+ *   put:
+ *     tags:
+ *       - Admin
+ *     summary: Atualiza dados de usuário (admin)
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               perfil:
+ *                 type: string
+ *               ativo:
+ *                 type: integer
+ *               organizacao:
+ *                 type: string
+ *               cargo:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Usuário atualizado
+ *       401:
+ *         description: Token ausente/expirado
+ *       403:
+ *         description: Acesso negado ou token inválido
+ *       500:
+ *         description: Erro no servidor
+ */
 router.put('/usuarios/:id', async (req, res) => {
   try {
     const { perfil, ativo, organizacao, cargo } = req.body;
@@ -56,6 +135,33 @@ router.put('/usuarios/:id', async (req, res) => {
 });
 
 // DELETE /api/admin/usuarios/:id – Remove usuário
+/**
+ * @openapi
+ * /api/admin/usuarios/{id}:
+ *   delete:
+ *     tags:
+ *       - Admin
+ *     summary: Remove usuário (admin)
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Usuário removido
+ *       400:
+ *         description: Tentativa de excluir própria conta
+ *       401:
+ *         description: Token ausente/expirado
+ *       403:
+ *         description: Acesso negado ou token inválido
+ *       500:
+ *         description: Erro no servidor
+ */
 router.delete('/usuarios/:id', async (req, res) => {
   try {
     // Não permite excluir a si mesmo
@@ -69,12 +175,47 @@ router.delete('/usuarios/:id', async (req, res) => {
   }
 });
 
-// GET /api/admin/alertas – Lista alertas com suporte a filtro de status
+// GET /api/admin/alertas – Lista alertas com filtros
+/**
+ * @openapi
+ * /api/admin/alertas:
+ *   get:
+ *     tags:
+ *       - Admin
+ *     summary: Lista alertas com filtros (admin)
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [ativos, resolvidos, todos]
+ *       - in: query
+ *         name: nivel
+ *         schema:
+ *           type: string
+ *           enum: [moderado, ruim, muito_ruim, critico]
+ *       - in: query
+ *         name: sensor_id
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Alertas retornados
+ *       401:
+ *         description: Token ausente/expirado
+ *       403:
+ *         description: Acesso negado ou token inválido
+ *       500:
+ *         description: Erro no servidor
+ */
 router.get('/alertas', async (req, res) => {
   try {
-    const { status = 'todos', sensor_id, limite = 100 } = req.query;
+    const { status = 'ativos', nivel, sensor_id, limite = 50 } = req.query;
+
     let query = `
-      SELECT a.*, s.nome AS sensor_nome, s.localizacao
+      SELECT a.*, s.nome AS sensor_nome 
       FROM alertas a
       JOIN sensores s ON a.sensor_id = s.id
       WHERE 1=1
@@ -87,55 +228,69 @@ router.get('/alertas', async (req, res) => {
       query += ' AND a.ativo = 0';
     }
 
+    if (nivel) {
+      query += ' AND a.nivel = ?';
+      params.push(nivel);
+    }
+
     if (sensor_id) {
       query += ' AND a.sensor_id = ?';
-      params.push(Number(sensor_id));
+      params.push(sensor_id);
     }
 
     query += ' ORDER BY a.created_at DESC LIMIT ?';
-    params.push(Number(limite));
+    params.push(Math.max(1, Math.min(200, parseInt(limite, 10) || 50)));
 
     const [rows] = await pool.execute(query, params);
-    res.json({ alertas: rows, total: rows.length });
+    res.json({ alertas: rows });
   } catch (err) {
-    console.error('Erro ao listar alertas admin:', err);
     res.status(500).json({ erro: 'Erro ao listar alertas.' });
   }
 });
 
-// PUT /api/admin/alertas/:id/resolver – Marca alerta como resolvido e registra auditoria
+// PUT /api/admin/alertas/:id/resolver – Marca alerta como resolvido
+/**
+ * @openapi
+ * /api/admin/alertas/{id}/resolver:
+ *   put:
+ *     tags:
+ *       - Admin
+ *     summary: Marca alerta como resolvido (admin)
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Alerta resolvido
+ *       401:
+ *         description: Token ausente/expirado
+ *       403:
+ *         description: Acesso negado ou token inválido
+ *       500:
+ *         description: Erro no servidor
+ */
 router.put('/alertas/:id/resolver', async (req, res) => {
   try {
-    const alertaId = Number(req.params.id);
-    const [result] = await pool.execute(
-      'UPDATE alertas SET ativo = 0, resolvido_em = NOW() WHERE id = ?',
-      [alertaId]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ erro: 'Alerta não encontrado.' });
+    const alertaId = parseInt(req.params.id, 10);
+    if (Number.isNaN(alertaId)) {
+      return res.status(400).json({ erro: 'ID inválido.' });
     }
 
-    // Registra auditoria na tabela logs_sistema
-    try {
-      await pool.execute(
-        `INSERT INTO logs_sistema (usuario_id, tipo, acao, detalhes, ip, created_at)
-         VALUES (?, 'ok', 'Alerta resolvido', ?, ?, NOW())`,
-        [
-          req.usuario?.id || null,
-          `Alerta #${alertaId} resolvido manualmente pelo administrador ${req.usuario?.nome || ''}.`,
-          req.ip || '127.0.0.1'
-        ]
-      );
-    } catch (logErr) {
-      console.warn('Aviso: Falha ao registrar log de resolução:', logErr.message);
+    const sucesso = await resolverAlerta(alertaId, req.usuario?.id);
+    if (!sucesso) {
+      return res.status(404).json({ erro: 'Alerta não encontrado.' });
     }
 
     res.json({ sucesso: true, mensagem: 'Alerta resolvido com sucesso.' });
   } catch (err) {
-    console.error('Erro ao resolver alerta:', err);
     res.status(500).json({ erro: 'Erro ao resolver alerta.' });
   }
 });
+
 
 module.exports = router;

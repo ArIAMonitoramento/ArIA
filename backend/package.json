@@ -1,33 +1,46 @@
 {
   "name": "aria-backend",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Backend do sistema ArIA – Monitoramento Inteligente do Ar",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "db:migrate": "node database/migrations/migrate.js",
-    "db:seed": "node database/seeds/seed.js",
-    "test": "jest"
+    "verify": "node verify-integrations.js",
+    "test": "jest",
+    "db:setup": "mysql -u root -p < database/schema.sql && mysql -u root -p < database/dados_iniciais.sql",
+    "db:admin": "node database/criar_admin.js"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/src/tests/**/*.test.js"
+    ],
+    "clearMocks": true
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
+    "express-rate-limit": "^7.4.0",
     "express-validator": "^7.0.1",
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
-    "mqtt": "^5.3.4",
     "mysql2": "^3.6.5",
-    "node-cron": "^4.6.0",
-    "nodemailer": "^9.0.5"
+    "node-cron": "^3.0.3",
+    "nodemailer": "^6.9.7",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
-    "jest": "^30.4.2",
+    "jest": "^29.7.0",
     "nodemon": "^3.0.2"
   },
-  "author": "Equipe ArIA – SENAI Camaçari",
+  "engines": {
+    "node": ">=18"
+  },
+  "author": "Equipe ArIA – SENAI Camaçari (Camila Paranhos, Juliana Viana, Maria Zaine, Sam Rodrigues)",
   "license": "MIT"
 }
