@@ -1,0 +1,81 @@
+    body { background: #F0F7F9; }
+    .hero-historico {
+      background: #fff;
+      border: 1px solid rgba(21,118,168,0.14);
+      border-radius: 16px;
+      box-shadow: 0 4px 18px rgba(13,79,124,0.08);
+      padding: 20px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    .hero-historico img {
+      width: 110px;
+      height: 110px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: rgba(61,214,140,0.12);
+      padding: 10px;
+    }
+    .hero-historico h2 {
+      font-family: var(--fonte-titulo);
+      color: #0A2E4A;
+      font-size: 1.25rem;
+      margin-bottom: 6px;
+    }
+    .hero-historico p { color: #4A6B7C; font-size: 0.98rem; }
+
+    .painel {
+      background: #fff;
+      border: 1px solid rgba(21,118,168,0.12);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .linha-filtro {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+      align-items: end;
+    }
+    .linha-filtro label { display: block; margin-bottom: 4px; color: #4A6B7C; font-size: 0.9rem; }
+    .linha-filtro select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(21,118,168,0.22);
+      font-size: 0.95rem;
+    }
+    .btn-aplicar {
+      padding: 10px 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--grad-logo);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid rgba(21,118,168,0.1); }
+    th { font-size: 0.78rem; color: #8AAAB8; text-transform: uppercase; letter-spacing: 0.6px; }
+    td { font-size: 0.94rem; color: #0A2E4A; }
+
+    .acao-link {
+      margin-top: 10px;
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      text-decoration: none;
+      color: #1576A8;
+      font-weight: 600;
+    }
+
+    @media (max-width: 700px) {
+      .hero-historico { grid-template-columns: 1fr; text-align: center; }
+      .hero-historico img { margin: 0 auto; }
+    }
+  

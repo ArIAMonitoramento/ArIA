@@ -1,0 +1,176 @@
+    body { background: #F0F7F9; overflow: hidden; }
+    .conteudo-principal { height: 100vh; min-height: 0; overflow: hidden; }
+    #conteudo-pagina { min-height: 0; overflow: hidden; }
+    .rodape { display: none; }
+    .pagina-conteudo {
+      height: calc(100vh - 66px);
+      padding: 16px 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .ia-page-header { flex-shrink: 0; margin-bottom: 10px; }
+    .ia-page-header .pagina-titulo { font-size: 1.25rem; margin-bottom: 2px; }
+    .ia-page-header .pagina-descricao { font-size: 0.76rem; margin-bottom: 0; line-height: 1.35; }
+    .ia-layout {
+      display: grid;
+      grid-template-columns: 285px minmax(0, 1fr);
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Painel lateral esquerdo */
+    .ia-painel-lateral { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
+    .status-ia {
+      background: linear-gradient(135deg, #0D4F7C, #1576A8);
+      border-radius: 14px; padding: 12px; color: white; text-align: center;
+    }
+    .status-ia-icon {
+      width: 50px; height: 50px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.555); margin: 0 auto 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .status-ia-icon img {
+      width: 40px; height: 40px; object-fit: contain;
+    }
+    .titulo-icone {
+      width: 18px; height: 18px; margin-right: 8px; vertical-align: middle;
+      display: inline-block; object-fit: contain;
+    }
+    .status-ia-nome { font-family: 'Outfit'; font-weight: 700; font-size: 0.88rem; }
+    .status-ia-desc { font-size: 0.68rem; opacity: 0.8; margin-top: 2px; line-height: 1.25; }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px; background: rgba(61,214,140,0.2);
+      border: 1px solid rgba(61,214,140,0.4); border-radius: 20px; padding: 2px 9px;
+      font-size: 0.66rem; font-weight: 600; color: #3DD68C; margin-top: 7px;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #3DD68C; animation: pulsar 1.5s infinite; }
+    .ia-card { padding: 10px !important; flex-shrink: 0; }
+    .ia-card .card-titulo { font-size: 0.82rem; margin-bottom: 6px !important; }
+    .info-assistente { display: none; }
+
+    /* Sugestões rápidas */
+    .sugestoes-lista { display: flex; flex-direction: column; gap: 5px; }
+    .sugestao-btn {
+      width: 100%; padding: 5px 8px; background: white;
+      border: 1.5px solid rgba(21,118,168,0.15); border-radius: 10px;
+      font-family: 'Space Grotesk'; font-size: 0.66rem; color: #1576A8;
+      cursor: pointer; text-align: left; transition: all 0.2s; font-weight: 500;
+      line-height: 1.16;
+    }
+    .sugestao-btn:hover { background: rgba(21,118,168,0.06); border-color: rgba(21,118,168,0.35); }
+
+    /* Área de chat principal */
+    .ia-chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: white; border-radius: 18px; overflow: hidden; border: 1.5px solid rgba(21,118,168,0.10); }
+    .chat-header {
+      padding: 10px 16px; border-bottom: 1px solid rgba(21,118,168,0.08);
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .chat-titulo { font-family: 'Outfit'; font-weight: 600; font-size: 0.86rem; color: #0A2E4A; }
+    .chat-subtitulo { font-size: 0.66rem; color: #8AAAB8; }
+    .btn-limpar {
+      padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(21,118,168,0.2);
+      background: white; font-size: 0.75rem; color: #6B8A9A; cursor: pointer; font-family: 'Space Grotesk';
+    }
+    .btn-limpar:hover { background: #F0F7F9; }
+
+    /* Mensagens */
+    .chat-mensagens {
+      flex: 1; min-height: 0; overflow-y: auto; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+      background: #FAFCFD;
+    }
+    .mensagem { display: flex; gap: 10px; max-width: 78%; animation: fadeInUp 0.3s ease; }
+    .mensagem.usuario { flex-direction: row-reverse; align-self: flex-end; }
+    .mensagem-avatar {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 0.72rem;
+    }
+    .mensagem.ia .mensagem-avatar {
+      background: linear-gradient(135deg, #1576A8, #0D4F7C); color: white; font-weight: 700;
+    }
+    .mensagem.usuario .mensagem-avatar {
+      background: linear-gradient(135deg, #3DD68C, #1A8C75); color: white; font-weight: 700;
+    }
+    .mensagem-balao {
+      padding: 10px 13px; border-radius: 14px; font-size: 0.78rem;
+      line-height: 1.45; color: #0A2E4A;
+    }
+    .mensagem.ia .mensagem-balao {
+      background: white; border: 1px solid rgba(21,118,168,0.12);
+      border-radius: 4px 14px 14px 14px;
+    }
+    .mensagem.usuario .mensagem-balao {
+      background: linear-gradient(135deg, #1576A8, #0D4F7C);
+      color: white; border-radius: 14px 4px 14px 14px;
+    }
+    .mensagem-hora { font-size: 0.68rem; color: #B0C8D4; margin-top: 4px; text-align: right; }
+
+    /* Digitando */
+    .typing-indicator { display: flex; gap: 4px; padding: 10px 14px; }
+    .typing-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #1576A8;
+      animation: typing 1.4s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+
+    /* Input área */
+    .chat-input-area {
+      padding: 10px 14px; border-top: 1px solid rgba(21,118,168,0.08);
+      display: flex; gap: 10px; align-items: flex-end; background: white;
+      flex-shrink: 0;
+    }
+    .chat-textarea {
+      flex: 1; padding: 9px 12px; border-radius: 12px;
+      border: 1.5px solid rgba(21,118,168,0.18); font-family: 'Space Grotesk';
+      font-size: 0.78rem; color: #0A2E4A; background: #F8FBFC;
+      outline: none; resize: none; min-height: 38px; max-height: 82px; transition: all 0.2s;
+    }
+    .chat-textarea:focus { border-color: #1E9EBD; box-shadow: 0 0 0 3px rgba(30,158,189,0.10); background: white; }
+    .btn-enviar-chat {
+      width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+      background: linear-gradient(135deg, #1576A8, #0D4F7C);
+      border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s; box-shadow: 0 4px 12px rgba(21,118,168,0.3);
+    }
+    .btn-enviar-chat:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(21,118,168,0.4); }
+    .btn-enviar-chat:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-enviar-chat svg { width: 18px; height: 18px; fill: white; }
+
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulsar { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* Dados do sensor no painel */
+    .dado-sensor-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 3px 0; border-bottom: 1px solid rgba(21,118,168,0.06); font-size: 0.68rem;
+    }
+    .dado-sensor-row:last-child { border-bottom: none; }
+    .dado-label { color: #6B8A9A; font-weight: 500; }
+    .dado-valor { font-weight: 700; color: #1576A8; font-family: 'Outfit'; }
+
+    @media(max-height:720px) {
+      .status-ia-desc, .status-badge { display: none; }
+      .status-ia { padding: 9px; }
+      .sugestao-btn { padding: 4px 7px; font-size: 0.62rem; }
+      .dado-sensor-row { padding: 2px 0; font-size: 0.64rem; }
+      .mensagem-balao { font-size: 0.74rem; line-height: 1.35; }
+    }
+
+    @media(max-width:1100px) {
+      .ia-layout { grid-template-columns: 245px minmax(0, 1fr); gap: 10px; }
+      .mensagem { max-width: 88%; }
+    }
+
+    @media(max-width:900px) {
+      body { overflow: auto; }
+      .conteudo-principal, #conteudo-pagina, .pagina-conteudo { height: auto; overflow: visible; }
+      .ia-layout { grid-template-columns: 1fr; height: auto; }
+      .ia-painel-lateral { overflow: visible; }
+      .ia-chat { min-height: 560px; }
+    }
+  

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ArIA – Mapa Interativo | Camaçari/BA</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <!-- Leaflet.js para mapa -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="css/global.css"/>
+
+  <link rel="stylesheet" href="css/mapa.css" />
+</head>
+<body>
+
+  <div id="conteudo-pagina">
+    <div class="pagina-conteudo">
+
+      <!-- Cabeçalho -->
+      <div style="margin-bottom:20px;">
+        <h1 class="pagina-titulo">Mapa Interativo</h1>
+        <p class="pagina-descricao">
+          Localização e leituras em tempo real dos sensores em Camaçari/BA
+        </p>
+      </div>
+
+      <!-- Filtros -->
+      <div class="filtros-mapa">
+        <button class="filtro-btn ativo" data-on-click="filtrarSensores" data-args='["todos","$el"]'>Todos</button>
+        <button class="filtro-btn" data-on-click="filtrarSensores" data-args='["boa","$el"]'>Qualidade Boa</button>
+        <button class="filtro-btn" data-on-click="filtrarSensores" data-args='["moderada","$el"]'>Moderada</button>
+        <button class="filtro-btn" data-on-click="filtrarSensores" data-args='["ruim","$el"]'>Ruim</button>
+      </div>
+
+      <!-- Mapa + Painel lateral -->
+      <div class="mapa-wrapper">
+
+        <!-- Mapa Leaflet -->
+        <div>
+          <div id="mapa-leaflet"></div>
+        </div>
+
+        <!-- Painel lateral com lista de sensores -->
+        <div class="painel-lateral">
+          <div class="painel-lateral-titulo">
+            Sensores Cadastrados
+            <div style="font-size:0.72rem;color:#8AAAB8;font-weight:400;margin-top:2px;">
+              Clique para centralizar no mapa
+            </div>
+          </div>
+
+          <div id="lista-sensores-mapa">
+            <!-- Preenchido pelo JS -->
+          </div>
+
+          <!-- Legenda -->
+          <div class="legenda-mapa">
+            <div class="legenda-titulo">Legenda – IQA</div>
+            <div class="legenda-item">
+              <div class="legenda-circulo" style="background:#3DD68C;"></div>
+              Boa (PM2.5 &lt; 25 μg/m³)
+            </div>
+            <div class="legenda-item">
+              <div class="legenda-circulo" style="background:#F5B942;"></div>
+              Moderada (PM2.5 25–50 μg/m³)
+            </div>
+            <div class="legenda-item">
+              <div class="legenda-circulo" style="background:#E85D4A;"></div>
+              Ruim (PM2.5 &gt; 50 μg/m³)
+            </div>
+            <div class="legenda-item">
+              <div class="legenda-circulo" style="background:#8B2FC9;"></div>
+              Muito Ruim (&gt; 100 μg/m³)
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="js/layout.js"></script>
+  <script src="js/events.js"></script>
+
+  <script src="js/mapa.js"></script>
+
+</body>
+</html>

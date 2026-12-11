@@ -1,0 +1,73 @@
+    body { background: #F0F7F9; }
+    .hero-sensores {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 16px;
+      align-items: center;
+      background: linear-gradient(135deg, rgba(61,214,140,0.12), rgba(21,118,168,0.12));
+      border: 1px solid rgba(21,118,168,0.2);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+    .hero-sensores img {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.7);
+      padding: 10px;
+    }
+    .hero-sensores h2 {
+      font-family: var(--fonte-titulo);
+      color: var(--texto-primario);
+      font-size: 1.25rem;
+      margin-bottom: 4px;
+    }
+    .hero-sensores p { color: var(--texto-secundario); font-size: 0.98rem; }
+
+    .grade-sensores {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .sensor-card {
+      background: #fff;
+      border: 1px solid rgba(21,118,168,0.12);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 4px 18px rgba(13,79,124,0.08);
+    }
+    .sensor-cabecalho {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .sensor-cabecalho h3 { font-size: 1.02rem; color: #0A2E4A; }
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+    .status-ativo { color: #1A8C75; font-weight: 600; }
+    .status-inativo { color: #C0311E; font-weight: 600; }
+    .sensor-meta { color: #4A6B7C; font-size: 0.92rem; line-height: 1.5; }
+
+    .alerta {
+      margin-top: 14px;
+      background: rgba(21,118,168,0.06);
+      border: 1px dashed rgba(21,118,168,0.25);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.9rem;
+      color: #0D4F7C;
+    }
+
+    @media (max-width: 680px) {
+      .hero-sensores { grid-template-columns: 1fr; text-align: center; }
+      .hero-sensores img { margin: 0 auto; }
+    }
+  

@@ -1,0 +1,389 @@
+    /* ── Estilos específicos do Dashboard ── */
+    body {
+      background: #F0F7F9;
+    }
+
+    /* Grade de métricas principais */
+    .grade-metricas {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .card-metrica {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(13, 79, 124, 0.08);
+      border: 1px solid rgba(21, 118, 168, 0.10);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .card-metrica:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 32px rgba(13, 79, 124, 0.14);
+    }
+
+    /* Linha colorida no topo de cada card */
+    .card-metrica::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+
+    .card-metrica.pm25::before {
+      background: linear-gradient(90deg, #1E9EBD, #1576A8);
+    }
+
+    .card-metrica.temp::before {
+      background: linear-gradient(90deg, #F5B942, #E8941A);
+    }
+
+    .card-metrica.umid::before {
+      background: linear-gradient(90deg, #8B5CF6, #6D28D9);
+    }
+
+    .card-metrica.co::before {
+      background: linear-gradient(90deg, #E85D4A, #C0311E);
+    }
+
+    .card-metrica.pm10::before {
+      background: linear-gradient(90deg, #0D4F7C, #0A2E4A);
+    }
+
+    .card-metrica.iqa::before {
+      background: var(--grad-logo);
+    }
+
+    .metrica-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .metrica-icone-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .metrica-icone-box.verde {
+      background: linear-gradient(135deg, rgba(61, 214, 140, 0.15), rgba(42, 175, 122, 0.15));
+    }
+
+    .metrica-icone-box.azul {
+      background: linear-gradient(135deg, rgba(30, 158, 189, 0.15), rgba(21, 118, 168, 0.15));
+    }
+
+    .metrica-icone-box.am {
+      background: linear-gradient(135deg, rgba(245, 185, 66, 0.15), rgba(232, 148, 26, 0.15));
+    }
+
+    .metrica-icone-box.roxo {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(109, 40, 217, 0.15));
+    }
+
+    .metrica-icone-box.verm {
+      background: linear-gradient(135deg, rgba(232, 93, 74, 0.15), rgba(192, 49, 30, 0.15));
+    }
+
+    .metrica-icone-box.escuro {
+      background: linear-gradient(135deg, rgba(13, 79, 124, 0.15), rgba(10, 46, 74, 0.15));
+    }
+
+    .metrica-valor {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: #0A2E4A;
+      line-height: 1;
+      margin-bottom: 2px;
+    }
+
+    .metrica-unidade {
+      font-size: 0.78rem;
+      color: #8AAAB8;
+      font-weight: 400;
+    }
+
+    .metrica-label {
+      font-size: 0.75rem;
+      color: #8AAAB8;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      font-weight: 500;
+    }
+
+    .metrica-tendencia {
+      font-size: 0.72rem;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tendencia-alta {
+      color: #E85D4A;
+    }
+
+    .tendencia-baixa {
+      color: #3DD68C;
+    }
+
+    .tendencia-estab {
+      color: #8AAAB8;
+    }
+
+    /* Grade de gráficos */
+    .grade-graficos {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    /* Card IQA (Índice de Qualidade do Ar) */
+    .card-iqa {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(13, 79, 124, 0.08);
+      border: 1px solid rgba(21, 118, 168, 0.10);
+    }
+
+    .iqa-gauge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 0;
+    }
+
+    .iqa-valor-grande {
+      font-family: 'Outfit', sans-serif;
+      font-size: 3.5rem;
+      font-weight: 800;
+      background: var(--grad-logo-h);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+
+    .iqa-escala {
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #3DD68C 0%, #3DD68C 20%, #F5B942 20%, #F5B942 40%, #E8941A 40%, #E8941A 60%, #E85D4A 60%, #E85D4A 99%, #8B2FC9 100%);
+      margin: 16px 0 8px;
+      position: relative;
+    }
+
+    .iqa-ponteiro {
+      position: absolute;
+      top: -4px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: white;
+      border: 3px solid #0A2E4A;
+      transform: translateX(-50%);
+      transition: left 1s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Alerta da IA */
+    .alerta-ia {
+      background: linear-gradient(135deg, rgba(61, 214, 140, 0.08), rgba(21, 118, 168, 0.08));
+      border: 1px solid rgba(61, 214, 140, 0.25);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+
+    .alerta-ia-icone {
+      width: 40px;
+      height: 40px;
+      background: var(--grad-logo);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .alerta-ia-icone img,
+    .btn-consultar-ia img {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+    }
+
+    .alerta-ia-titulo {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--azul-escuro);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .alerta-ia-texto {
+      font-size: 0.83rem;
+      color: #4A6B7C;
+      line-height: 1.5;
+    }
+
+    /* Grade inferior: tabela de sensores + alertas */
+    .grade-inferior {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 20px;
+    }
+
+    /* Linha de status do sensor */
+    .sensor-linha {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(21, 118, 168, 0.06);
+    }
+
+    .sensor-linha:last-child {
+      border-bottom: none;
+    }
+
+    .sensor-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sensor-ponto {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .sensor-nome {
+      font-size: 0.87rem;
+      font-weight: 500;
+      color: #0A2E4A;
+    }
+
+    .sensor-local {
+      font-size: 0.75rem;
+      color: #8AAAB8;
+    }
+
+    .sensor-valor {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #0A2E4A;
+      text-align: right;
+    }
+
+    /* Lista de alertas */
+    .alerta-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(21, 118, 168, 0.06);
+      font-size: 0.83rem;
+    }
+
+    .alerta-item:last-child {
+      border-bottom: none;
+    }
+
+    .alerta-bolinha {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 5px;
+    }
+
+    .alerta-conteudo .alerta-msg {
+      color: #0A2E4A;
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+
+    .alerta-conteudo .alerta-hora {
+      color: #8AAAB8;
+      font-size: 0.75rem;
+    }
+
+    /* Botão de atualizar IA */
+    .btn-consultar-ia {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      background: var(--grad-logo);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.25s;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .btn-consultar-ia:hover {
+      transform: translateY(-1px);
+      opacity: 0.92;
+    }
+
+    /* Responsivo */
+    @media (max-width: 1200px) {
+      .grade-metricas {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .grade-graficos {
+        grid-template-columns: 1fr;
+      }
+
+      .grade-inferior {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .grade-metricas {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .grade-metricas {
+        grid-template-columns: 1fr;
+      }
+    }
+  
+
+.iqa-marca { position: absolute; transform: translateX(-50%); }
+.iqa-marca:first-child { transform: none; }
+.iqa-marca:last-child { transform: translateX(-100%); }
+.estado-vazio { padding: 28px 12px; text-align: center; color: #8AAAB8; font-size: 0.85rem; }
+.badge-qualidade.pessima { background: rgba(139,47,201,0.12); color: #6B1FA0; }
+.badge-qualidade.sem-dados { background: rgba(138,170,184,0.15); color: #6B8A99; }

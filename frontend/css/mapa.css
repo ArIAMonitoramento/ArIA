@@ -1,0 +1,208 @@
+    body { background: #F0F7F9; }
+
+    /* Mapa ocupa a maior parte da tela */
+    #mapa-leaflet {
+      height: calc(100vh - 280px);
+      min-height: 420px;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(13,79,124,0.12);
+      border: 1px solid rgba(21,118,168,0.12);
+      z-index: 1;
+    }
+
+    /* Painel lateral do mapa */
+    .mapa-wrapper {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .painel-lateral {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(13,79,124,0.08);
+      border: 1px solid rgba(21,118,168,0.10);
+      max-height: calc(100vh - 200px);
+      overflow-y: auto;
+    }
+
+    .painel-lateral-titulo {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #0A2E4A;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(21,118,168,0.10);
+    }
+
+    /* Item de sensor no painel lateral */
+    .sensor-card-mapa {
+      background: #F8FBFC;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1.5px solid transparent;
+    }
+
+    .sensor-card-mapa:hover {
+      border-color: rgba(21,118,168,0.25);
+      background: white;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(13,79,124,0.10);
+    }
+
+    .sensor-card-mapa.ativo {
+      border-color: var(--azul-claro);
+      background: white;
+      box-shadow: 0 4px 14px rgba(13,79,124,0.12);
+    }
+
+    .sensor-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .sensor-nome-mapa {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #0A2E4A;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sensor-nome-mapa .ponto-status {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .sensor-leituras {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .sensor-leitura-item {
+      background: rgba(21,118,168,0.04);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+
+    .sensor-leitura-label { font-size: 0.65rem; color: #8AAAB8; text-transform: uppercase; letter-spacing: 0.6px; }
+    .sensor-leitura-valor { font-family: 'Outfit', sans-serif; font-size: 0.90rem; font-weight: 600; color: #0A2E4A; }
+
+    /* Legenda do mapa */
+    .legenda-mapa {
+      background: white;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 14px;
+    }
+
+    .legenda-titulo { font-size: 0.72rem; font-weight: 600; color: #8AAAB8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+
+    .legenda-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+      color: #4A6B7C;
+    }
+
+    .legenda-circulo {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Filtros do mapa */
+    .filtros-mapa {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .filtro-btn {
+      padding: 7px 16px;
+      border-radius: 8px;
+      font-size: 0.80rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1.5px solid rgba(21,118,168,0.18);
+      background: white;
+      color: #4A6B7C;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .filtro-btn.ativo,
+    .filtro-btn:hover {
+      background: var(--grad-logo);
+      border-color: transparent;
+      color: white;
+    }
+
+    /* Popup customizado do Leaflet */
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px !important;
+      box-shadow: 0 8px 30px rgba(13,79,124,0.15) !important;
+      border: 1px solid rgba(21,118,168,0.15) !important;
+      padding: 0 !important;
+    }
+
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: auto !important;
+    }
+
+    .popup-aria {
+      padding: 16px;
+      min-width: 200px;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .popup-nome {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #0A2E4A;
+      margin-bottom: 4px;
+    }
+
+    .popup-local { font-size: 0.75rem; color: #8AAAB8; margin-bottom: 12px; }
+
+    .popup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .popup-item {
+      background: #F8FBFC;
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+
+    .popup-item-label { font-size: 0.65rem; color: #8AAAB8; text-transform: uppercase; letter-spacing: 0.5px; }
+    .popup-item-valor { font-size: 0.90rem; font-weight: 600; color: #0A2E4A; font-family: 'Outfit', sans-serif; }
+
+    @media (max-width: 900px) {
+      .mapa-wrapper { grid-template-columns: 1fr; }
+      #mapa-leaflet { height: 50vh; }
+      .painel-lateral { max-height: none; }
+    }
+  

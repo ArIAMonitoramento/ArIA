@@ -1,0 +1,113 @@
+    body { background: #F0F7F9; }
+    .hero-sobre {
+      background: linear-gradient(135deg, #0D4F7C 0%, #1576A8 50%, #1A8C75 100%);
+      border-radius: 20px; padding: 48px; color: white; margin-bottom: 28px;
+      display: flex; align-items: center; gap: 32px; position: relative; overflow: hidden;
+    }
+    .hero-sobre::before {
+      content: ''; position: absolute; right: -60px; top: -60px;
+      width: 280px; height: 280px; border-radius: 50%;
+      background: rgba(255,255,255,0.05);
+    }
+    .hero-sobre::after {
+      content: ''; position: absolute; right: 80px; bottom: -80px;
+      width: 200px; height: 200px; border-radius: 50%;
+      background: rgba(255,255,255,0.04);
+    }
+    .hero-logo { width: 90px; height: 90px; flex-shrink: 0; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.25)); border-radius: 100%; }
+    .hero-titulo { font-family: 'Outfit', sans-serif; font-size: 2.2rem; font-weight: 800; letter-spacing: -0.5px; line-height: 1.1; }
+    .hero-sub { font-size: 1rem; opacity: 0.85; margin-top: 8px; font-weight: 400; line-height: 1.55; }
+    .grade-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 24px; }
+    .grade-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+    .stat-box {
+      background: white; border-radius: 16px; padding: 22px; text-align: center;
+      border: 1.5px solid rgba(21,118,168,0.10); transition: all 0.2s;
+    }
+    .stat-box:hover { border-color: rgba(21,118,168,0.25); transform: translateY(-2px); box-shadow: 0 6px 22px rgba(21,118,168,0.10); }
+    .stat-numero { font-family: 'Outfit', sans-serif; font-size: 2rem; font-weight: 800; color: #1576A8; }
+    .stat-label { font-size: 0.8rem; color: #6B8A9A; font-weight: 500; margin-top: 4px; }
+    .tecnologia-tag {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+      background: rgba(21,118,168,0.08); border-radius: 20px; font-size: 0.8rem;
+      font-weight: 600; color: #1576A8; margin: 4px; border: 1px solid rgba(21,118,168,0.15);
+    }
+    .tecnologia-tag img {
+      width: 18px; height: 18px; object-fit: contain;
+      display: inline-block;
+    }
+    .sensor-item {
+      display: flex; align-items: flex-start; gap: 14px; padding: 16px;
+      background: #F8FBFC; border-radius: 12px; margin-bottom: 10px;
+      border: 1px solid rgba(21,118,168,0.08);
+    }
+    .sensor-icon {
+      width: 40px; height: 40px; border-radius: 12px; background: #F0F7F9;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .sensor-icon img {
+      width: 24px; height: 24px; object-fit: contain;
+    }
+    .sensor-nome { font-weight: 600; font-size: 0.9rem; color: #0A2E4A; }
+    .sensor-desc { font-size: 0.78rem; color: #6B8A9A; margin-top: 2px; line-height: 1.5; }
+    .membro-card {
+      display: flex; align-items: center; gap: 14px; padding: 14px;
+      background: white; border-radius: 14px; border: 1.5px solid rgba(21,118,168,0.10);
+      margin-bottom: 10px; transition: all 0.2s;
+    }
+    .membro-card:hover { border-color: rgba(21,118,168,0.25); box-shadow: 0 4px 14px rgba(21,118,168,0.08); }
+    .membro-avatar {
+      width: 44px; height: 44px; border-radius: 100%;
+      background: linear-gradient(135deg, #3DD68C, #1576A8);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.85rem; color: white; flex-shrink: 0;
+      overflow: hidden;
+    }
+    .membro-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 100%;
+    }
+    .membro-nome-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .linkedin-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      color: #0077B5;
+      text-decoration: none;
+      transition: opacity 0.2s ease;
+    }
+    .linkedin-link svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+    .linkedin-link:hover { opacity: 0.85; }
+    .membro-nome { font-weight: 600; font-size: 0.88rem; color: #0A2E4A; }
+    .membro-papel { font-size: 0.75rem; color: #8AAAB8; }
+    .linha-do-tempo { position: relative; padding-left: 28px; }
+    .linha-do-tempo::before {
+      content: ''; position: absolute; left: 8px; top: 8px; bottom: 8px;
+      width: 2px; background: linear-gradient(180deg, #3DD68C, #1576A8);
+    }
+    .etapa {
+      position: relative; margin-bottom: 22px;
+    }
+    .etapa::before {
+      content: ''; position: absolute; left: -24px; top: 5px;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: linear-gradient(135deg, #3DD68C, #1576A8);
+      border: 2px solid white; box-shadow: 0 0 0 2px rgba(21,118,168,0.25);
+    }
+    .etapa-titulo { font-weight: 600; font-size: 0.88rem; color: #0A2E4A; }
+    .etapa-desc { font-size: 0.78rem; color: #6B8A9A; line-height: 1.5; margin-top: 2px; }
+    @media(max-width:900px) { .grade-3 { grid-template-columns: 1fr 1fr; } }
+    @media(max-width:640px) { .grade-3 { grid-template-columns: 1fr; } .grade-2 { grid-template-columns: 1fr; } .hero-sobre { flex-direction: column; } }
+  

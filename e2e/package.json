@@ -1,0 +1,14 @@
+{
+  "name": "aria-frontend-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Testes E2E do frontend ArIA com Cypress",
+  "scripts": {
+    "e2e:open": "cypress open",
+    "e2e:run": "cypress run",
+    "e2e:smoke": "cypress run --spec cypress/e2e/smoke.cy.js"
+  },
+  "devDependencies": {
+    "cypress": "^13.17.0"
+  }
+}
