@@ -6,74 +6,7 @@
   <title>ArIA – Contato</title>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="css/global.css"/>
-  <style>
-    body { background: #F0F7F9; }
-    .grade-contato { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-    .info-contato-item {
-      display: flex; align-items: flex-start; gap: 14px; padding: 16px;
-      background: #F8FBFC; border-radius: 12px; margin-bottom: 12px;
-      border: 1px solid rgba(21,118,168,0.08); transition: all 0.2s;
-    }
-    .info-contato-item:hover { border-color: rgba(21,118,168,0.22); background: white; }
-    .info-icone { width:28px;height:28px;border-radius:7px;flex-shrink:0; }
-    .info-dados label { font-size:0.72rem;color:#8AAAB8;text-transform:uppercase;letter-spacing:0.7px;font-weight:500; }
-    .info-dados p { font-size:0.88rem;color:#0A2E4A;font-weight:500;margin-top:2px; }
-    .info-dados a { color:#1576A8;text-decoration:none; }
-    .membro-card {
-      display: flex; align-items: center; gap: 14px; padding: 14px;
-      background: white; border-radius: 14px; border: 1.5px solid rgba(21,118,168,0.10);
-      margin-bottom: 10px; transition: all 0.2s;
-    }
-    .membro-card:hover { border-color: rgba(21,118,168,0.25); box-shadow: 0 4px 14px rgba(21,118,168,0.08); }
-    .membro-avatar {
-      width: 44px; height: 44px; border-radius: 100%;
-      background: linear-gradient(135deg, #3DD68C, #1576A8);
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 0.85rem; color: white; flex-shrink: 0;
-      overflow: hidden;
-    }
-    .membro-avatar img {
-      width: 100%; height: 100%; object-fit: cover; border-radius: 100%;
-    }
-    .membro-nome-row {
-      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    }
-    .linkedin-link {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 24px; height: 24px; color: #0077B5; text-decoration: none;
-      transition: opacity 0.2s ease;
-    }
-    .linkedin-link svg { width: 18px; height: 18px; fill: currentColor; }
-    .linkedin-link:hover { opacity: 0.85; }
-    .membro-nome { font-weight: 600; font-size: 0.88rem; color: #0A2E4A; }
-    .membro-papel { font-size: 0.75rem; color: #8AAAB8; }
-    .form-contato-label { display:block;font-size:0.80rem;font-weight:500;color:#4A6B7C;margin-bottom:5px; }
-    .form-contato-input {
-      width:100%;padding:11px 14px;border:1.5px solid rgba(21,118,168,0.18);border-radius:10px;
-      font-family:'Space Grotesk',sans-serif;font-size:0.88rem;color:#0A2E4A;
-      background:white;outline:none;transition:all 0.2s;
-    }
-    .form-contato-input:focus { border-color:#1E9EBD;box-shadow:0 0 0 3px rgba(30,158,189,0.10); }
-    .form-contato-textarea {
-      width:100%;padding:11px 14px;border:1.5px solid rgba(21,118,168,0.18);border-radius:10px;
-      font-family:'Space Grotesk',sans-serif;font-size:0.88rem;color:#0A2E4A;
-      background:white;outline:none;transition:all 0.2s;resize:vertical;min-height:130px;
-    }
-    .form-contato-textarea:focus { border-color:#1E9EBD;box-shadow:0 0 0 3px rgba(30,158,189,0.10); }
-    .btn-enviar {
-      width:100%;padding:13px;background:linear-gradient(135deg,#3DD68C 0%,#1576A8 100%);
-      color:white;border:none;border-radius:10px;font-family:'Outfit',sans-serif;
-      font-size:1rem;font-weight:600;cursor:pointer;transition:all 0.2s;
-      box-shadow:0 4px 18px rgba(21,118,168,0.28);
-    }
-    .btn-enviar:hover { transform:translateY(-2px);opacity:0.92; }
-    .msg-enviado {
-      background:rgba(61,214,140,0.10);border:1px solid rgba(61,214,140,0.30);
-      border-radius:10px;padding:14px;color:#1A8C75;font-size:0.85rem;
-      display:none;margin-top:12px;text-align:center;
-    }
-    @media(max-width:768px) { .grade-contato { grid-template-columns:1fr; } }
-  </style>
+  <link rel="stylesheet" href="css/contato.css" />
 </head>
 <body>
   <div id="conteudo-pagina">
@@ -91,7 +24,7 @@
             Preencha o formulário e retornaremos em até 48h
           </div>
 
-          <form id="formContato" onsubmit="enviarContato(event)">
+          <form id="formContato" data-on-submit="enviarContato" data-args='["$event"]'>
             <div style="margin-bottom:14px;">
               <label class="form-contato-label">Nome completo *</label>
               <input type="text" class="form-contato-input" id="ctNome" placeholder="Seu nome" required />
@@ -149,10 +82,18 @@
             </div>
 
             <div class="info-contato-item">
-              <img class="info-icone" src="/frontend/assets/icons/mycollection/png/001-instagram.png" alt="Instagram" />
+              <img class="info-icone" src="/ArIA-Prototipo/frontend/assets/icons/mycollection/png/001-instagram.png" alt="Instagram" />
               <div class="info-dados">
                 <label>Instagram</label>
                 <p><a href="https://instagram.com/ariacamacari" target="_blank">@ariacamacari</a></p>
+              </div>
+            </div>
+
+            <div class="info-contato-item">
+              <img class="info-icone" src="https://cdn-icons-png.flaticon.com/128/1006/1006771.png" alt="Site" />
+              <div class="info-dados">
+                <label>Site</label>
+                <p><a href="https://www.ariamonitoramento.com.br" target="_blank">www.ariamonitoramento.com.br</a></p>
               </div>
             </div>
 
@@ -217,19 +158,7 @@
                 <div class="membro-papel">SENAI Camaçari – Desenvolvimento de Sistemas</div>
               </div>
             </div>
-            <div class="membro-card" style="margin-bottom:0;">
-              <div class="membro-avatar"><img src="assets/images/Simeon.png" alt="Simeon Gomes"/></div>
-              <div>
-                <div class="membro-nome-row">
-                  <span class="membro-nome">Simeon Gomes</span>
-                  <a class="linkedin-link" href="https://www.linkedin.com/in/simeongomes/" target="_blank" aria-label="LinkedIn Simeon Gomes">
-                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20.447 20.452h-3.554v-5.569c0-1.327-.025-3.037-1.851-3.037-1.852 0-2.136 1.447-2.136 2.942v5.664H9.352V9h3.414v1.561h.049c.476-.9 1.637-1.851 3.367-1.851 3.601 0 4.268 2.368 4.268 5.451v6.291zM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124zM7.114 20.452H3.56V9h3.554v11.452zM22.225 0H1.771C.791 0 0 .774 0 1.728v20.543C0 23.228.791 24 1.771 24h20.451C23.2 24 24 23.228 24 22.271V1.728C24 .774 23.2 0 22.225 0z"/></svg>
-                  </a>
-                </div>
-                <div class="membro-papel">SENAI Camaçari – Desenvolvimento de Sistemas</div>
-              </div>
-            </div>
-          </div>
+           
                   <div>
                     <div style="font-size:0.85rem;font-weight:600;color:#0A2E4A;">ArIA</div>
                     <div style="font-size:0.72rem;color:#8AAAB8;">SENAI Camaçari – Desenvolimento  de Sistemas</div>
@@ -244,105 +173,8 @@
   </div>
 
   <script src="js/layout.js"></script>
+  <script src="js/events.js"></script>
   <!-- EmailJS para envio de emails sem backend -->
-  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-  <script>
-    // Inicializar EmailJS (substitua pelas suas credenciais reais)
-    (function(){
-      if (typeof emailjs !== 'undefined') {
-        emailjs.init({
-          publicKey: 'SEU_PUBLIC_KEY_AQUI', // Substitua pela sua chave pública do EmailJS
-        });
-      }
-    })();
-
-    async function enviarContato(e) {
-      e.preventDefault();
-      const btn = e.target.querySelector('.btn-enviar');
-      btn.textContent = 'Enviando...'; btn.disabled = true;
-
-      const nome = document.getElementById('ctNome').value;
-      const email = document.getElementById('ctEmail').value;
-      const assunto = document.getElementById('ctAssunto').value;
-      const mensagem = document.getElementById('ctMensagem').value;
-
-      try {
-        // Tentar enviar via API backend primeiro
-        const response = await fetch('/api/contato', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ nome, email, assunto, mensagem })
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          if (data.sucesso) {
-            // Sucesso via backend
-            document.getElementById('formContato').reset();
-            document.getElementById('msgEnviado').textContent = '✅ ' + data.mensagem;
-            document.getElementById('msgEnviado').style.display = 'block';
-            document.getElementById('msgEnviado').style.background = 'rgba(61, 214, 140, 0.1)';
-            document.getElementById('msgEnviado').style.border = '1px solid #3dd28d';
-            document.getElementById('msgEnviado').style.color = '#3dd28d';
-            btn.textContent = 'Enviar mensagem'; btn.disabled = false;
-            return;
-          }
-        }
-      } catch (backendError) {
-        console.log('Backend não disponível, tentando EmailJS...', backendError);
-      }
-
-      // Fallback: usar EmailJS se o backend não estiver disponível
-      try {
-        if (typeof emailjs !== 'undefined') {
-          const templateParams = {
-            from_name: nome,
-            from_email: email,
-            subject: assunto ? `ArIA - ${assunto}` : 'ArIA - Contato',
-            message: mensagem,
-            to_email: 'ariamonitoramentointeligente@gmail.com'
-          };
-
-          await emailjs.send('service_aria', 'template_contato', templateParams);
-
-          // Sucesso via EmailJS
-          document.getElementById('formContato').reset();
-          document.getElementById('msgEnviado').textContent = '✅ Mensagem enviada com sucesso via EmailJS!';
-          document.getElementById('msgEnviado').style.display = 'block';
-          document.getElementById('msgEnviado').style.background = 'rgba(61, 214, 140, 0.1)';
-          document.getElementById('msgEnviado').style.border = '1px solid #3dd28d';
-          document.getElementById('msgEnviado').style.color = '#3dd28d';
-        } else {
-          throw new Error('EmailJS não carregado');
-        }
-      } catch (emailjsError) {
-        console.error('Erro EmailJS:', emailjsError);
-        // Fallback final: mailto
-        const assuntoEmail = assunto ? `ArIA - ${assunto}` : 'ArIA - Contato';
-        const corpoEmail = `Nome: ${nome}\nE-mail: ${email}\nAssunto: ${assunto || 'Não informado'}\n\nMensagem:\n${mensagem}\n\n---\nEnviado através do formulário de contato do ArIA\nData/Hora: ${new Date().toLocaleString('pt-BR')}`;
-        const mailtoLink = `mailto:ariamonitoramentointeligente@gmail.com?subject=${encodeURIComponent(assuntoEmail)}&body=${encodeURIComponent(corpoEmail)}`;
-
-        document.getElementById('msgEnviado').textContent = '📧 Abrindo cliente de email...';
-        document.getElementById('msgEnviado').style.display = 'block';
-        document.getElementById('msgEnviado').style.background = 'rgba(30, 158, 189, 0.1)';
-        document.getElementById('msgEnviado').style.border = '1px solid #1e9ebd';
-        document.getElementById('msgEnviado').style.color = '#1e9ebd';
-
-        setTimeout(() => {
-          window.location.href = mailtoLink;
-          document.getElementById('formContato').reset();
-          document.getElementById('msgEnviado').textContent = '✅ Cliente de email aberto! Envie a mensagem para completar o contato.';
-        }, 1000);
-      }
-
-      btn.textContent = 'Enviar mensagem'; btn.disabled = false;
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      inicializarLayout('Contato', 'contato.html');
-    });
-  </script>
+  <script src="js/contato.js"></script>
 </body>
 </html>

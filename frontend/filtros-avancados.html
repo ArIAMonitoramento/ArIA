@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="guard-pendente">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArIA - Dados Históricos Avançados</title>
+  <link rel="stylesheet" href="css/global.css" />
+  <link rel="stylesheet" href="css/filtros-avancados.css" />
+</head>
+<body data-perfis="gestor,admin">
+  <div id="conteudo-pagina">
+    <div class="pagina-conteudo">
+      <h1 class="pagina-titulo">Dados Históricos</h1>
+      <p class="pagina-descricao">Consulta rápida para filtros avançados usando a API de histórico do ArIA.</p>
+
+      <section class="hero-historico">
+        <img src="assets/icons/mycollection/png/024-chart.png" alt="Dados históricos" data-fallback="assets/images/logo.svg" />
+        <div>
+          <h2>Análise histórica operacional</h2>
+          <p>Esta página consome GET /api/historico e mostra médias diárias. Se quiser o módulo completo com gráficos, abra também a tela Histórico &amp; Gráficos.</p>
+          <a class="acao-link" href="historico.html">Abrir módulo completo</a>
+        </div>
+      </section>
+
+      <section class="painel">
+        <strong>Filtros avançados</strong>
+        <div class="linha-filtro">
+          <div>
+            <label for="poluente">Poluente</label>
+            <select id="poluente">
+              <option value="pm25">PM2.5</option>
+              <option value="pm10">PM10</option>
+              <option value="co">CO</option>
+              <option value="temperatura">Temperatura</option>
+              <option value="umidade">Umidade</option>
+              <option value="iqa">IQA</option>
+            </select>
+          </div>
+          <div>
+            <label for="periodo">Período</label>
+            <select id="periodo">
+              <option value="7d">7 dias</option>
+              <option value="30d" selected>30 dias</option>
+              <option value="90d">90 dias</option>
+              <option value="180d">180 dias</option>
+              <option value="365d">365 dias</option>
+            </select>
+          </div>
+          <button class="btn-aplicar" data-on-click="carregarHistorico">Aplicar</button>
+        </div>
+      </section>
+
+      <section class="painel">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Média</th>
+              <th>Mínimo</th>
+              <th>Máximo</th>
+              <th>Leituras</th>
+            </tr>
+          </thead>
+          <tbody id="corpoHistorico"></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <script src="js/guard.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/filtros-avancados.js"></script>
+</body>
+</html>

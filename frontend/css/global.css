@@ -2,7 +2,7 @@
    ArIA – Monitoramento Inteligente do Ar
    Arquivo: frontend/css/global.css
    Descrição: Estilos globais, paleta de cores e tipografia
-   Equipe: Camila, Juliana, Maria, Sam, Simeon – SENAI Camaçari
+   Equipe: Camila Paranhos, Juliana Viana, Maria Zaine, Sam Rodrigues – SENAI Camaçari
    ============================================================ */
 
 /* ── Importação de fontes elegantes ── */
@@ -711,3 +711,6 @@ body {
 .mb-24        { margin-bottom: 24px; }
 .mt-16        { margin-top: 16px; }
 .w-100        { width: 100%; }
+
+/* Páginas restritas ficam ocultas até o servidor validar o token */
+html.guard-pendente body { visibility: hidden; }

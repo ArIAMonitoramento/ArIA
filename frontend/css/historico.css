@@ -1,0 +1,282 @@
+    body { background: #F0F7F9; }
+
+    /* Painel de filtros */
+    .painel-filtros {
+      background: white;
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 4px 20px rgba(13,79,124,0.08);
+      border: 1px solid rgba(21,118,168,0.10);
+      margin-bottom: 24px;
+    }
+
+    .filtros-grade {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    .filtro-grupo label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #4A6B7C;
+      margin-bottom: 5px;
+    }
+
+    .filtro-grupo select,
+    .filtro-grupo input[type="date"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid rgba(21,118,168,0.18);
+      border-radius: 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.85rem;
+      color: #0A2E4A;
+      background: white;
+      outline: none;
+      transition: all 0.2s;
+      appearance: none;
+    }
+
+    .filtro-grupo select:focus,
+    .filtro-grupo input:focus {
+      border-color: #1E9EBD;
+      box-shadow: 0 0 0 3px rgba(30,158,189,0.10);
+    }
+
+    .btn-filtrar {
+      width: 100%;
+      padding: 10px;
+      background: linear-gradient(135deg, #3DD68C 0%, #1576A8 100%);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.90rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-filtrar:hover { transform: translateY(-1px); opacity: 0.92; }
+
+    /* Bloco de dados históricos (entidades externas) */
+    .bloco-historico-externo {
+      background: linear-gradient(135deg, rgba(61,214,140,0.06), rgba(21,118,168,0.06));
+      border: 1px solid rgba(61,214,140,0.20);
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .bloco-historico-icone {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, #3DD68C, #1576A8);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .bloco-historico-info {
+      font-size: 0.83rem;
+      color: #4A6B7C;
+      line-height: 1.5;
+    }
+
+    .bloco-historico-info strong { color: #0A2E4A; font-weight: 600; }
+
+    /* Apenas para gestores/admins */
+    .secao-gestor {
+      display: none;
+    }
+
+    .secao-gestor.visivel {
+      display: block;
+    }
+
+    /* Grade de gráficos */
+    .grade-graficos-hist {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    /* Tabela de histórico */
+    .tabela-container {
+      background: white;
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 4px 20px rgba(13,79,124,0.08);
+      border: 1px solid rgba(21,118,168,0.10);
+      overflow-x: auto;
+    }
+
+    .tabela-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .tabela-acoes {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-exportar {
+      padding: 7px 16px;
+      border: 1.5px solid rgba(21,118,168,0.20);
+      border-radius: 8px;
+      background: white;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #1576A8;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .btn-exportar:hover {
+      background: rgba(21,118,168,0.06);
+    }
+
+    .impressao-modo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1.5px solid rgba(21,118,168,0.20);
+      border-radius: 8px;
+      background: white;
+      color: #1576A8;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    .impressao-modo select {
+      border: none;
+      background: transparent;
+      color: #1576A8;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.78rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th {
+      padding: 12px 14px;
+      background: #F0F7F9;
+      color: #8AAAB8;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      font-weight: 500;
+      text-align: left;
+      border-bottom: 1px solid rgba(21,118,168,0.08);
+    }
+
+    td {
+      padding: 13px 14px;
+      border-bottom: 1px solid rgba(21,118,168,0.05);
+      color: #0A2E4A;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(61,214,140,0.03); }
+
+    .badge-mini {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 50px;
+      font-size: 0.70rem;
+      font-weight: 600;
+    }
+
+    .badge-mini.boa      { background: rgba(61,214,140,0.12); color: #1A8C75; }
+    .badge-mini.moderada { background: rgba(245,185,66,0.12); color: #C47D0A; }
+    .badge-mini.ruim     { background: rgba(232,93,74,0.12);  color: #C0311E; }
+
+    @media(max-width:900px) {
+      .grade-graficos-hist { grid-template-columns: 1fr; }
+      .filtros-grade { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media print {
+      body {
+        background: white !important;
+      }
+
+      .sidebar,
+      .topbar,
+      .painel-filtros,
+      .bloco-historico-externo,
+      .tabela-acoes,
+      #paginacao {
+        display: none !important;
+      }
+
+      .conteudo-principal,
+      #conteudo-pagina,
+      .pagina-conteudo {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+
+      .grade-graficos-hist {
+        gap: 8mm !important;
+        margin-bottom: 8mm !important;
+      }
+
+      body.print-retrato .grade-graficos-hist {
+        grid-template-columns: 1fr !important;
+      }
+
+      body.print-paisagem .grade-graficos-hist {
+        grid-template-columns: 1fr 1fr !important;
+      }
+
+      .card,
+      .tabela-container {
+        background: white !important;
+        box-shadow: none !important;
+        border: 1px solid rgba(21,118,168,0.18) !important;
+        border-radius: 10px !important;
+        page-break-inside: avoid;
+      }
+
+      .card {
+        padding: 6mm !important;
+      }
+
+      .tabela-container {
+        padding: 6mm !important;
+        overflow: visible !important;
+      }
+
+      #tabelaLeituras {
+        font-size: 9.5pt !important;
+      }
+
+      #tabelaLeituras th,
+      #tabelaLeituras td {
+        padding: 6px 8px !important;
+      }
+
+      canvas {
+        max-height: 75mm !important;
+      }
+    }
+  

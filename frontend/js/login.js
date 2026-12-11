@@ -1,147 +1,179 @@
-/**
- * ============================================================
- * ArIA – Script da Página de Login
- * Arquivo: frontend/js/login.js
- * Descrição: Processamento de autenticação, seleção de perfil,
- *            armazenamento de JWT e acesso público como visitante.
- * Equipe: Camila, Juliana, Maria, Sam, Simeon – SENAI Camaçari
- * ============================================================
- */
+/* ============================================================
+   ArIA – Login com verificação em duas etapas (2FA por OTP)
+   Etapa 1: e-mail + senha → servidor envia o código
+   Etapa 2: código de 6 dígitos → servidor devolve o JWT
+   Sem modo demo: se o servidor não responder, mostramos o erro real.
+   ============================================================ */
+
+const estadoLogin = { desafio: null, lembrar: false };
+
+function el(id) { return document.getElementById(id); }
+
+function mostrarErro(texto) {
+  const msg = el('msgErro');
+  msg.textContent = texto;
+  msg.classList.add('visivel');
+}
+function limparErro() { el('msgErro').classList.remove('visivel'); }
+
+function selecionarPerfil(elemento, tipo) {
+  document.querySelectorAll('.perfil-opcao').forEach((o) => o.classList.remove('selecionado'));
+  elemento.classList.add('selecionado');
+  el('tipoPerfil').value = tipo;
+}
+
+function alternarEtapa(mostrarOtp) {
+  el('formLogin').hidden = mostrarOtp;
+  el('formOtp').hidden = !mostrarOtp;
+  if (mostrarOtp) el('inputOtp').focus();
+}
+
+async function pedirJSON(url, corpo) {
+  const resposta = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpo)
+  });
+  const dados = await resposta.json().catch(() => ({}));
+  return { ok: resposta.ok, status: resposta.status, dados };
+}
+
+function mensagemDeConexao() {
+  return 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.';
+}
+
+async function fazerLogin(evento) {
+  evento.preventDefault();
+  limparErro();
+
+  const btn = el('btnEntrar');
+  btn.textContent = 'Verificando...';
+  btn.disabled = true;
+
+  try {
+    const canal = (document.querySelector('input[name="canalOtp"]:checked') || {}).value || 'email';
+    estadoLogin.lembrar = el('lembrarMe').checked;
+    const { ok, dados } = await pedirJSON('/api/auth/login', {
+      email: el('inputEmail').value,
+      senha: el('inputSenha').value,
+      canal
+    });
+
+    if (ok && dados.requer_otp) {
+      estadoLogin.desafio = dados.desafio;
+      el('otpInfo').textContent = `Enviamos um código de 6 dígitos para ${dados.destino}. Ele vale por poucos minutos.`;
+      alternarEtapa(true);
+    } else {
+      mostrarErro(dados.erro || 'E-mail ou senha incorretos.');
+    }
+  } catch (erro) {
+    console.error('[ArIA] Falha de conexão no login:', erro);
+    mostrarErro(mensagemDeConexao());
+  } finally {
+    btn.textContent = 'Entrar na plataforma';
+    btn.disabled = false;
+  }
+}
+
+async function validarCodigo(evento) {
+  evento.preventDefault();
+  limparErro();
+
+  const btn = el('btnOtp');
+  btn.textContent = 'Validando...';
+  btn.disabled = true;
+
+  try {
+    const { ok, dados } = await pedirJSON('/api/auth/otp/validar', {
+      desafio: estadoLogin.desafio,
+      codigo_otp: el('inputOtp').value.trim()
+    });
+
+    if (ok && dados.token) {
+      const armazenamento = estadoLogin.lembrar ? localStorage : sessionStorage;
+      armazenamento.setItem('aria_token', dados.token);
+      armazenamento.setItem('aria_usuario', JSON.stringify(dados.usuario));
+      armazenamento.setItem('aria_perfil', dados.usuario.perfil);
+      window.location.href = dados.usuario.perfil === 'admin' ? 'admin.html' : 'dashboard.html';
+    } else {
+      mostrarErro(dados.erro || 'Código inválido.');
+      if (dados.erro && /expirad|sessão|novamente/i.test(dados.erro) && !/tentativas/i.test(dados.erro)) {
+        // sessão de verificação perdida: volta ao início
+        if (/sessão/i.test(dados.erro)) voltarParaLogin();
+      }
+    }
+  } catch (erro) {
+    console.error('[ArIA] Falha de conexão na validação do código:', erro);
+    mostrarErro(mensagemDeConexao());
+  } finally {
+    btn.textContent = 'Validar código';
+    btn.disabled = false;
+  }
+}
+
+async function reenviarCodigo() {
+  limparErro();
+  try {
+    const { ok, dados } = await pedirJSON('/api/auth/otp/reenviar', { desafio: estadoLogin.desafio });
+    if (ok) {
+      el('otpInfo').textContent = 'Enviamos um novo código. O anterior deixou de valer.';
+    } else {
+      mostrarErro(dados.erro || 'Não foi possível reenviar o código.');
+    }
+  } catch (erro) {
+    mostrarErro(mensagemDeConexao());
+  }
+}
+
+function voltarParaLogin() {
+  estadoLogin.desafio = null;
+  el('inputOtp').value = '';
+  alternarEtapa(false);
+}
+
+function acessarPublico() {
+  // Visitante: apenas visualização, sem token e sem acesso a áreas restritas
+  sessionStorage.setItem('aria_usuario', JSON.stringify({ nome: 'Visitante', email: '', perfil: 'visitante' }));
+  window.location.href = 'dashboard.html';
+}
+
+/** Se já houver sessão, confirma o token no servidor antes de redirecionar. */
+async function verificarSessao() {
+  const token = sessionStorage.getItem('aria_token') || localStorage.getItem('aria_token');
+  if (!token) return;
+  try {
+    const resposta = await fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } });
+    if (resposta.ok) {
+      const { usuario } = await resposta.json();
+      window.location.href = usuario.perfil === 'admin' ? 'admin.html' : 'dashboard.html';
+    } else {
+      ['aria_token', 'aria_usuario', 'aria_perfil'].forEach((k) => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
+    }
+  } catch (e) { /* servidor indisponível: permanece na tela de login */ }
+}
+
+/** Habilita WhatsApp somente se o servidor tiver provedor configurado. */
+async function carregarCanais() {
+  try {
+    const resposta = await fetch('/api/auth/canais');
+    const { canais } = await resposta.json();
+    if (canais && canais.whatsapp) {
+      el('canalWhatsapp').disabled = false;
+      el('avisoWhatsapp').hidden = true;
+    }
+  } catch (e) { /* mantém WhatsApp desabilitado */ }
+}
 
 document.addEventListener('DOMContentLoaded', () => {
-  const formLogin    = document.getElementById('formLogin');
-  const inputEmail   = document.getElementById('inputEmail');
-  const inputSenha   = document.getElementById('inputSenha');
-  const inputPerfil  = document.getElementById('tipoPerfil');
-  const lembrarMe    = document.getElementById('lembrarMe');
-  const btnEntrar    = document.getElementById('btnEntrar');
-  const btnPublico   = document.getElementById('btnPublico');
-  const msgErro      = document.getElementById('msgErro');
-  const perfilOpcoes = document.querySelectorAll('.perfil-opcao');
+  verificarSessao();
+  carregarCanais();
 
-  // Verifica parâmetros na URL (ex.: retorno de sessão expirada)
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get('sessao') === 'expirada') {
-    exibirErro('Sua sessão expirou. Por favor, faça login novamente.');
-  }
-
-  // 1. Alternância dos seletores de perfil na interface
-  perfilOpcoes.forEach(opcao => {
-    opcao.addEventListener('click', () => {
-      perfilOpcoes.forEach(el => el.classList.remove('selecionado'));
-      opcao.classList.add('selecionado');
-      const perfilEscolhido = opcao.getAttribute('data-perfil') || 'usuario';
-      if (inputPerfil) {
-        inputPerfil.value = perfilEscolhido;
-      }
-    });
-
-    // Acessibilidade por teclado (Enter ou Espaço)
-    opcao.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        opcao.click();
-      }
-    });
+  document.querySelectorAll('.perfil-opcao').forEach((o) => {
+    o.addEventListener('click', () => selecionarPerfil(o, o.getAttribute('data-perfil')));
   });
-
-  // 2. Acesso público como visitante (sem autenticação)
-  if (btnPublico) {
-    btnPublico.addEventListener('click', () => {
-      localStorage.removeItem('token');
-      sessionStorage.removeItem('token');
-      localStorage.setItem('perfil', 'visitante');
-      localStorage.setItem('usuario', JSON.stringify({
-        id: null,
-        nome: 'Visitante',
-        email: '',
-        perfil: 'visitante'
-      }));
-      window.location.href = 'dashboard.html';
-    });
-  }
-
-  // 3. Submissão do formulário de autenticação real
-  if (formLogin) {
-    formLogin.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      ocultarErro();
-
-      const email = inputEmail ? inputEmail.value.trim() : '';
-      const senha = inputSenha ? inputSenha.value : '';
-
-      if (!email || !senha) {
-        exibirErro('Por favor, informe seu e-mail e senha.');
-        return;
-      }
-
-      btnEntrar.disabled = true;
-      btnEntrar.textContent = 'Autenticando...';
-
-      try {
-        const resposta = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ email, senha })
-        });
-
-        const dados = await resposta.json();
-
-        if (resposta.ok && dados.sucesso && dados.token) {
-          const deveLembrar = lembrarMe && lembrarMe.checked;
-          const storage = deveLembrar ? localStorage : sessionStorage;
-
-          // Armazena credenciais e dados do usuário
-          localStorage.setItem('token', dados.token);
-          localStorage.setItem('perfil', dados.usuario.perfil);
-          localStorage.setItem('usuario', JSON.stringify(dados.usuario));
-
-          if (!deveLembrar) {
-            sessionStorage.setItem('token', dados.token);
-            sessionStorage.setItem('perfil', dados.usuario.perfil);
-            sessionStorage.setItem('usuario', JSON.stringify(dados.usuario));
-          }
-
-          btnEntrar.textContent = 'Login efetuado com sucesso!';
-          btnEntrar.style.background = '#2AAF7A';
-
-          // Redirecionamento de acordo com o perfil
-          setTimeout(() => {
-            if (dados.usuario.perfil === 'admin' && inputPerfil && inputPerfil.value === 'admin') {
-              window.location.href = 'admin.html';
-            } else {
-              window.location.href = 'dashboard.html';
-            }
-          }, 400);
-
-        } else {
-          exibirErro(dados.erro || dados.mensagem || 'E-mail ou senha incorretos. Verifique e tente novamente.');
-          btnEntrar.disabled = false;
-          btnEntrar.textContent = 'Entrar na plataforma';
-        }
-
-      } catch (err) {
-        console.error('[ArIA Login] Erro na requisição de login:', err);
-        exibirErro('Não foi possível conectar ao servidor. Verifique se o backend está em execução.');
-        btnEntrar.disabled = false;
-        btnEntrar.textContent = 'Entrar na plataforma';
-      }
-    });
-  }
-
-  function exibirErro(mensagem) {
-    if (msgErro) {
-      msgErro.textContent = mensagem;
-      msgErro.style.display = 'block';
-    }
-  }
-
-  function ocultarErro() {
-    if (msgErro) {
-      msgErro.style.display = 'none';
-      msgErro.textContent = '';
-    }
-  }
+  el('formLogin').addEventListener('submit', fazerLogin);
+  el('formOtp').addEventListener('submit', validarCodigo);
+  el('btnReenviarOtp').addEventListener('click', reenviarCodigo);
+  el('btnVoltarLogin').addEventListener('click', voltarParaLogin);
+  el('btnPublico').addEventListener('click', acessarPublico);
 });

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArIA - Estações de Monitoramento</title>
+  <link rel="stylesheet" href="css/global.css" />
+  <link rel="stylesheet" href="css/sensores.css" />
+</head>
+<body>
+  <div id="conteudo-pagina">
+    <div class="pagina-conteudo">
+      <h1 class="pagina-titulo">Estações de Monitoramento</h1>
+      <p class="pagina-descricao">Cadastro, status e localização dos dispositivos de campo do ArIA.</p>
+
+      <section class="hero-sensores">
+        <img src="assets/images/logo.svg" alt="Logo ArIA" data-fallback="assets/images/logo.jpg" />
+        <div>
+          <h2>Monitoramento em tempo real</h2>
+          <p>Esta tela usa a API GET /api/sensores para listar os dispositivos e informar se cada unidade está ativa.</p>
+        </div>
+      </section>
+
+      <section class="grade-sensores" id="gradeSensores"></section>
+
+    </div>
+  </div>
+
+  <script src="js/layout.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/sensores.js"></script>
+</body>
+</html>
