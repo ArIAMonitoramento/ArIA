@@ -1,0 +1,13 @@
+{
+  "name": "aria-monitoramento",
+  "version": "1.1.0",
+  "private": true,
+  "description": "ArIA – Monitoramento Inteligente do Ar (SENAI Camaçari)",
+  "scripts": {
+    "install:backend": "npm --prefix backend install",
+    "start": "npm --prefix backend start",
+    "test": "npm --prefix backend test",
+    "verify": "npm --prefix backend run verify"
+  },
+  "license": "MIT"
+}
