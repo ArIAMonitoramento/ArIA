@@ -8,6 +8,19 @@ const { soAdmin }           = require('../middleware/perfil');
 const { pool }    = require('../config/database');
 
 // GET /api/sensores – Lista todos os sensores
+/**
+ * @openapi
+ * /api/sensores:
+ *   get:
+ *     tags:
+ *       - Sensores
+ *     summary: Lista sensores cadastrados
+ *     responses:
+ *       200:
+ *         description: Sensores retornados
+ *       500:
+ *         description: Erro no servidor
+ */
 routerS.get('/', async (req, res) => {
   try {
     const [rows] = await pool.execute(
@@ -20,11 +33,24 @@ routerS.get('/', async (req, res) => {
 });
 
 // GET /api/sensores/mapa – Dados para o mapa (inclui última leitura)
+/**
+ * @openapi
+ * /api/sensores/mapa:
+ *   get:
+ *     tags:
+ *       - Sensores
+ *     summary: Retorna sensores ativos com última leitura para o mapa
+ *     responses:
+ *       200:
+ *         description: Dados do mapa retornados
+ *       500:
+ *         description: Erro no servidor
+ */
 routerS.get('/mapa', async (req, res) => {
   try {
     const [rows] = await pool.execute(`
       SELECT s.id, s.nome, s.localizacao, s.latitude, s.longitude,
-             m.co2, m.pm25, m.pm10, m.co, m.temperatura, m.umidade, m.iqa
+             m.pm25, m.pm10, m.co, m.temperatura, m.umidade, m.iqa
       FROM sensores s
       LEFT JOIN medicoes m ON m.id = (
         SELECT id FROM medicoes WHERE sensor_id = s.id ORDER BY created_at DESC LIMIT 1
@@ -38,10 +64,23 @@ routerS.get('/mapa', async (req, res) => {
 });
 
 // GET /api/sensores/atual – Última leitura para o dashboard
+/**
+ * @openapi
+ * /api/sensores/atual:
+ *   get:
+ *     tags:
+ *       - Sensores
+ *     summary: Retorna médias recentes para dashboard
+ *     responses:
+ *       200:
+ *         description: Médias retornadas
+ *       500:
+ *         description: Erro no servidor
+ */
 routerS.get('/atual', async (req, res) => {
   try {
     const [rows] = await pool.execute(`
-      SELECT AVG(co2) co2, AVG(pm25) pm25, AVG(pm10) pm10,
+      SELECT AVG(pm25) pm25, AVG(pm10) pm10,
              AVG(co) co, AVG(temperatura) temp, AVG(umidade) umidade, AVG(iqa) iqa
       FROM medicoes WHERE created_at >= NOW() - INTERVAL 5 MINUTE
     `);
@@ -52,6 +91,40 @@ routerS.get('/atual', async (req, res) => {
 });
 
 // POST /api/sensores – Cadastra novo sensor (somente admin)
+/**
+ * @openapi
+ * /api/sensores:
+ *   post:
+ *     tags:
+ *       - Sensores
+ *     summary: Cadastra novo sensor
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               nome:
+ *                 type: string
+ *               localizacao:
+ *                 type: string
+ *               latitude:
+ *                 type: number
+ *               longitude:
+ *                 type: number
+ *     responses:
+ *       201:
+ *         description: Sensor cadastrado
+ *       401:
+ *         description: Token ausente/expirado
+ *       403:
+ *         description: Acesso negado ou token inválido
+ *       500:
+ *         description: Erro no servidor
+ */
 routerS.post('/', autenticar, soAdmin, async (req, res) => {
   try {
     const { nome, localizacao, latitude, longitude } = req.body;
@@ -66,6 +139,48 @@ routerS.post('/', autenticar, soAdmin, async (req, res) => {
 });
 
 // PUT /api/sensores/:id – Atualiza sensor (somente admin)
+/**
+ * @openapi
+ * /api/sensores/{id}:
+ *   put:
+ *     tags:
+ *       - Sensores
+ *     summary: Atualiza dados de sensor
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               nome:
+ *                 type: string
+ *               localizacao:
+ *                 type: string
+ *               latitude:
+ *                 type: number
+ *               longitude:
+ *                 type: number
+ *               ativo:
+ *                 type: integer
+ *     responses:
+ *       200:
+ *         description: Sensor atualizado
+ *       401:
+ *         description: Token ausente/expirado
+ *       403:
+ *         description: Acesso negado ou token inválido
+ *       500:
+ *         description: Erro no servidor
+ */
 routerS.put('/:id', autenticar, soAdmin, async (req, res) => {
   try {
     const { nome, localizacao, latitude, longitude, ativo } = req.body;
@@ -81,9 +196,3 @@ routerS.put('/:id', autenticar, soAdmin, async (req, res) => {
 
 module.exports = routerS;
 
-
-// ============================================================
-// ArIA – Rota: Medições (arquivo separado em produção)
-// ============================================================
-// Exportado abaixo como módulo separado para o server.js
-// O arquivo real fica em /src/routes/medicoes.js
